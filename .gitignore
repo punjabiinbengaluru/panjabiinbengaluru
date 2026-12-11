@@ -13,4 +13,5 @@ build/
 admin_setup.py
 db_setup.py
 setup_db.py
+reset_admin_password.py
 DML/

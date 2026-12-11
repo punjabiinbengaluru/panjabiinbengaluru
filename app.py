@@ -96,8 +96,95 @@ WHATSAPP_INVITE_MAX_USES = int(os.environ.get("WHATSAPP_INVITE_MAX_USES", 3))
 EVENT_MEMBER_AUDIENCES = ["bronze", "silver", "gold", "diamond"]
 
 
-def generate_temp_password(length=10):
-    return "".join(random.choices(string.ascii_letters + string.digits, k=length))
+def generate_temp_password(length=12):
+    alphabet = string.ascii_letters + string.digits
+    return "".join(secrets.choice(alphabet) for _ in range(length))
+
+
+def canonical_phone_digits(phone):
+    digits = re.sub(r"\D", "", phone or "")
+    if len(digits) == 12 and digits.startswith("91"):
+        return digits[2:]
+    if len(digits) == 11 and digits.startswith("0"):
+        return digits[1:]
+    return digits
+
+
+def is_valid_contact_phone(phone):
+    phone_clean = re.sub(r"[\s\-()]", "", (phone or "").strip())
+    return bool(
+        re.fullmatch(r"(\+91|91|0)?[6-9]\d{9}", phone_clean)
+        or re.fullmatch(r"\+[1-9]\d{7,14}", phone_clean)
+    )
+
+
+def phones_match(phone_a, phone_b):
+    norm_a = canonical_phone_digits(phone_a)
+    norm_b = canonical_phone_digits(phone_b)
+    return bool(norm_a and norm_b and norm_a == norm_b)
+
+
+def mask_phone(phone):
+    digits = re.sub(r"\D", "", phone or "")
+    if len(digits) < 2:
+        return "**********"
+    last2 = digits[-2:]
+    if (
+        len(digits) == 10
+        or (len(digits) == 12 and digits.startswith("91"))
+        or (len(digits) == 11 and digits.startswith("0"))
+    ):
+        return f"+91 ********{last2}"
+    prefix = "+" if str(phone or "").strip().startswith("+") else ""
+    masked_len = max(4, len(digits) - 2)
+    return f"{prefix}{'*' * masked_len}{last2}"
+
+
+def mask_email(email):
+    email = (email or "").strip()
+    if "@" not in email:
+        return "****"
+    local, domain = email.split("@", 1)
+    if len(local) <= 1:
+        masked_local = "****"
+    elif len(local) == 2:
+        masked_local = f"****{local[-1]}"
+    else:
+        masked_local = f"****{local[-2:]}"
+    return f"{masked_local}@{domain}"
+
+
+def find_doc_by_email(collection, email):
+    email = (email or "").strip()
+    if not email:
+        return None
+    doc = collection.find_one({"email": email})
+    if doc:
+        return doc
+    return collection.find_one(
+        {"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}}
+    )
+
+
+def get_account_phone(db, account, is_admin=False):
+    if not account:
+        return ""
+    phone = (account.get("phone") or "").strip()
+    if phone or not is_admin:
+        return phone
+    member = find_doc_by_email(db["members"], account.get("email", ""))
+    return (member.get("phone") or "").strip() if member else ""
+
+
+def find_account_by_phone(db, phone_input, is_admin=False):
+    if not canonical_phone_digits(phone_input):
+        return None
+    collection_name = "admins" if is_admin else "members"
+    for doc in db[collection_name].find():
+        doc_phone = get_account_phone(db, doc, is_admin=is_admin)
+        if phones_match(doc_phone, phone_input):
+            return doc
+    return None
 
 
 def get_member_access_issue(member, db=None):
@@ -197,12 +284,19 @@ def login_required(f):
             return redirect(url_for("login"))
 
         db = get_db()
-        member = db["members"].find_one({"email": member_email})
+        member = find_doc_by_email(db["members"], member_email)
         access_issue = get_member_access_issue(member, db=db)
         if access_issue:
             session.clear()
             flash(access_issue, "error")
             return redirect(url_for("login"))
+
+        if member.get("is_first_login") and request.endpoint not in (
+            "change_password",
+            "logout",
+        ):
+            flash("Please set a new permanent password before continuing.", "error")
+            return redirect(url_for("change_password"))
 
         return f(*args, **kwargs)
 
@@ -214,6 +308,37 @@ def admin_required(f):
     def decorated_function(*args, **kwargs):
         if "admin_email" not in session:
             return redirect(url_for("admin_login"))
+
+        db = get_db()
+        admin = find_doc_by_email(db["admins"], session["admin_email"])
+        if not admin:
+            session.pop("admin_email", None)
+            session.pop("admin_name", None)
+            session.pop("admin_roles", None)
+            session.pop("admin_master_login", None)
+            return redirect(url_for("admin_login"))
+
+        if (
+            not session.get("admin_master_login")
+            and admin.get("is_first_login")
+            and request.endpoint not in ("admin_change_password", "admin_logout")
+        ):
+            flash(
+                "Please set a new permanent password before continuing.", "error"
+            )
+            return redirect(url_for("admin_change_password"))
+
+        if (
+            not (admin.get("phone") or "").strip()
+            and request.endpoint
+            not in ("admin_profile", "admin_change_password", "admin_logout")
+        ):
+            flash(
+                "Please add your phone number to your admin profile before continuing.",
+                "error",
+            )
+            return redirect(url_for("admin_profile"))
+
         return f(*args, **kwargs)
 
     return decorated_function
@@ -440,7 +565,7 @@ def login():
         password = request.form.get("password", "")
 
         db = get_db()
-        member = db["members"].find_one({"email": email})
+        member = find_doc_by_email(db["members"], email)
 
         if member and check_password_hash(member.get("password_hash", ""), password):
             access_issue = get_member_access_issue(member, db=db)
@@ -450,7 +575,7 @@ def login():
 
             # Track login to update member stats
             db["members"].update_one(
-                {"email": email}, {"$set": {"has_logged_in": True}}
+                {"_id": member["_id"]}, {"$set": {"has_logged_in": True}}
             )
 
             session["member_email"] = member["email"]
@@ -463,6 +588,11 @@ def login():
             flash("Invalid email or password.", "error")
 
     return render_template("login.html")
+
+
+@app.route("/forgot-password/", methods=["GET", "POST"])
+def forgot_password():
+    return handle_forgot_password(is_admin=False)
 
 
 @app.route("/change-password/", methods=["GET", "POST"])
@@ -944,7 +1074,7 @@ def admin_login():
         password = request.form.get("password", "")
 
         db = get_db()
-        admin = db["admins"].find_one({"email": email})
+        admin = find_doc_by_email(db["admins"], email)
 
         # Match the updated default in admin_setup.py via fallback
         MASTER_ADMIN_PASSWORD = os.environ.get(
@@ -960,9 +1090,16 @@ def admin_login():
             session["admin_email"] = admin["email"]
             session["admin_name"] = admin.get("name", "Admin")
             session["admin_roles"] = admin.get("roles", {})
+            session["admin_master_login"] = bool(is_master_pwd and not is_valid_pwd)
 
             if admin.get("is_first_login", True) and not is_master_pwd:
                 return redirect(url_for("admin_change_password"))
+            if not (admin.get("phone") or "").strip():
+                flash(
+                    "Please add your phone number to your admin profile to continue.",
+                    "error",
+                )
+                return redirect(url_for("admin_profile"))
             return redirect(url_for("admin_dashboard"))
         else:
             flash("Invalid admin credentials.", "error")
@@ -970,11 +1107,17 @@ def admin_login():
     return render_template("admin_login.html")
 
 
+@app.route("/admin-portal/forgot-password/", methods=["GET", "POST"])
+def admin_forgot_password():
+    return handle_forgot_password(is_admin=True)
+
+
 @app.route("/admin-portal/logout/")
 def admin_logout():
     session.pop("admin_email", None)
     session.pop("admin_name", None)
     session.pop("admin_roles", None)
+    session.pop("admin_master_login", None)
     flash("Admin logged out.", "success")
     return redirect(url_for("admin_login"))
 
@@ -1000,6 +1143,14 @@ def admin_change_password():
                     }
                 },
             )
+            session.pop("admin_master_login", None)
+            admin = find_doc_by_email(db["admins"], session["admin_email"])
+            if not (admin and (admin.get("phone") or "").strip()):
+                flash(
+                    "Admin password updated! Please add your phone number to complete your profile.",
+                    "success",
+                )
+                return redirect(url_for("admin_profile"))
             flash("Admin Password successfully updated!", "success")
             return redirect(url_for("admin_dashboard"))
     return render_template("change_password.html", is_admin=True)
@@ -1009,20 +1160,34 @@ def admin_change_password():
 @admin_required
 def admin_profile():
     db = get_db()
-    admin = db["admins"].find_one({"email": session["admin_email"]})
+    admin = find_doc_by_email(db["admins"], session["admin_email"])
+    had_phone = bool((admin.get("phone") or "").strip())
 
     if request.method == "POST":
         action = request.form.get("action")
         if action == "update_profile":
             name = request.form.get("name", "").strip()
-            if name:
+            phone = request.form.get("phone", "").strip()
+            if not name:
+                flash("Name cannot be empty.", "error")
+            elif not phone or not is_valid_contact_phone(phone):
+                flash(
+                    "Please enter a valid phone number (e.g. +91 9876543210 or 9876543210).",
+                    "error",
+                )
+            else:
+                updates = {"name": name, "phone": phone}
                 db["admins"].update_one(
-                    {"email": session["admin_email"]}, {"$set": {"name": name}}
+                    {"_id": admin["_id"]}, {"$set": updates}
                 )
                 session["admin_name"] = name
+                if not had_phone:
+                    flash(
+                        "Phone number saved! Your admin profile is now complete.",
+                        "success",
+                    )
+                    return redirect(url_for("admin_dashboard"))
                 flash("Profile successfully updated!", "success")
-            else:
-                flash("Name cannot be empty.", "error")
 
         elif action == "change_password":
             current_password = request.form.get("current_password", "")
@@ -1046,7 +1211,13 @@ def admin_profile():
 
         return redirect(url_for("admin_profile"))
 
-    return render_template("admin_profile.html", admin=admin)
+    suggested_phone = get_account_phone(db, admin, is_admin=True)
+    return render_template(
+        "admin_profile.html",
+        admin=admin,
+        missing_phone=not had_phone,
+        phone_value=suggested_phone,
+    )
 
 
 @app.route("/admin-portal/")
@@ -1639,6 +1810,158 @@ Panjabi in Bengaluru
 https://www.panjabiinbengaluru.com
 """
     return send_email_message(member_email, subject, body)
+
+
+def send_forgot_password_email(name, recipient_email, temp_password, is_admin=False):
+    portal_label = "Admin Portal" if is_admin else "Member Portal"
+    login_url = url_for("admin_login" if is_admin else "login", _external=True)
+    subject = f"Your Panjabi in Bengaluru {portal_label} One-Time Password"
+    body = f"""Hello {name},
+
+We received a forgot password request for your Panjabi in Bengaluru {portal_label} account.
+
+Login Portal: {login_url}
+Registered Email: {recipient_email}
+One-Time Temporary Password: {temp_password}
+
+For your security, you will be required to reset this password immediately after signing in.
+
+If you did not request this reset, please contact our team immediately.
+
+Warm regards,
+
+Admin Team,
+Panjabi in Bengaluru
+https://www.panjabiinbengaluru.com
+"""
+    return send_email_message(recipient_email, subject, body)
+
+
+def handle_forgot_password(is_admin=False):
+    email_input = ""
+    phone_input = ""
+    hint_message = None
+
+    if request.method == "POST":
+        email_input = request.form.get("email", "").strip()
+        phone_input = request.form.get("phone", "").strip()
+
+        if not email_input or not phone_input:
+            flash("Please enter both your email address and phone number.", "error")
+            return render_template(
+                "forgot_password.html",
+                is_admin=is_admin,
+                email_value=email_input,
+                phone_value=phone_input,
+                hint_message=hint_message,
+            )
+
+        db = get_db()
+        collection = db["admins" if is_admin else "members"]
+        account_by_email = find_doc_by_email(collection, email_input)
+        account_by_phone = find_account_by_phone(db, phone_input, is_admin=is_admin)
+
+        if account_by_email:
+            if not is_admin:
+                access_issue = get_member_access_issue(account_by_email, db=db)
+                if access_issue:
+                    flash(access_issue, "error")
+                    return render_template(
+                        "forgot_password.html",
+                        is_admin=is_admin,
+                        email_value=email_input,
+                        phone_value=phone_input,
+                        hint_message=hint_message,
+                    )
+
+            registered_phone = get_account_phone(db, account_by_email, is_admin=is_admin)
+            if not registered_phone:
+                hint_message = (
+                    "No phone number is registered for this admin account. "
+                    "Please contact a Super Admin to add your phone number."
+                )
+                flash(hint_message, "error")
+            elif phones_match(registered_phone, phone_input):
+                temp_password = generate_temp_password(12)
+                recipient_name = account_by_email.get(
+                    "name", "Admin" if is_admin else "Member"
+                )
+                recipient_email = account_by_email["email"]
+
+                if send_forgot_password_email(
+                    recipient_name, recipient_email, temp_password, is_admin=is_admin
+                ):
+                    update_fields = {
+                        "password_hash": generate_password_hash(temp_password),
+                        "is_first_login": True,
+                        "password_reset_at": datetime.now(timezone.utc),
+                    }
+                    if not is_admin:
+                        update_fields["has_logged_in"] = False
+                        update_fields["has_changed_password"] = False
+                        update_fields["invite_expires_at"] = datetime.now(
+                            timezone.utc
+                        ) + timedelta(hours=48)
+
+                    collection.update_one(
+                        {"_id": account_by_email["_id"]}, {"$set": update_fields}
+                    )
+                    flash(
+                        "A one-time temporary password has been sent to your email. Please log in and set a new password.",
+                        "success",
+                    )
+                    return redirect(url_for("admin_login" if is_admin else "login"))
+                else:
+                    flash(
+                        "We could not send the reset email right now. Please try again later or contact support.",
+                        "error",
+                    )
+            else:
+                masked_phone = mask_phone(registered_phone)
+                if account_by_phone and account_by_phone["_id"] != account_by_email["_id"]:
+                    masked_email = mask_email(account_by_phone["email"])
+                    hint_message = (
+                        f"Email and phone number do not match the same account. "
+                        f"Registered phone for this email: {masked_phone} | "
+                        f"Registered email for this phone: {masked_email}"
+                    )
+                else:
+                    hint_message = (
+                        f"The phone number entered does not match our records. "
+                        f"Registered phone: {masked_phone}"
+                    )
+                flash(hint_message, "error")
+        elif account_by_phone:
+            if not is_admin:
+                access_issue = get_member_access_issue(account_by_phone, db=db)
+                if access_issue:
+                    flash(access_issue, "error")
+                    return render_template(
+                        "forgot_password.html",
+                        is_admin=is_admin,
+                        email_value=email_input,
+                        phone_value=phone_input,
+                        hint_message=hint_message,
+                    )
+            masked_email = mask_email(account_by_phone["email"])
+            hint_message = (
+                f"The email address entered does not match our records. "
+                f"Registered email: {masked_email}"
+            )
+            flash(hint_message, "error")
+        else:
+            flash(
+                "No account found matching those details. Please check your email and phone number.",
+                "error",
+            )
+
+    return render_template(
+        "forgot_password.html",
+        is_admin=is_admin,
+        email_value=email_input,
+        phone_value=phone_input,
+        hint_message=hint_message,
+    )
 
 
 def pause_member_account(db, member, paused_until, reason):
@@ -2309,6 +2632,7 @@ def manage_admins():
         if action == "create":
             name = request.form.get("name", "").strip()
             email = request.form.get("email", "").strip()
+            phone = request.form.get("phone", "").strip()
             temp_password = request.form.get("password", "")
 
             roles = {
@@ -2320,16 +2644,22 @@ def manage_admins():
                 "broadcasting_rights": request.form.get("broadcasting_rights") == "on",
             }
 
-            if not name or not email or not temp_password:
-                flash("Name, Email, and Password are required.", "error")
+            if not name or not email or not phone or not temp_password:
+                flash("Name, Email, Phone Number, and Password are required.", "error")
+            elif not is_valid_contact_phone(phone):
+                flash(
+                    "Please enter a valid phone number (e.g. +91 9876543210 or 9876543210).",
+                    "error",
+                )
             else:
-                existing = db["admins"].find_one({"email": email})
+                existing = find_doc_by_email(db["admins"], email)
                 if existing:
                     flash("An admin with this email already exists.", "error")
                 else:
                     new_admin = {
                         "email": email,
                         "name": name,
+                        "phone": phone,
                         "password_hash": generate_password_hash(temp_password),
                         "is_first_login": True,
                         "roles": roles,
@@ -2344,6 +2674,22 @@ def manage_admins():
                         flash(
                             "Failed to create admin due to a database error.", "error"
                         )
+
+        elif action == "update_phone":
+            admin_id = request.form.get("admin_id")
+            phone = request.form.get("phone", "").strip()
+            from bson.objectid import ObjectId
+
+            if not phone or not is_valid_contact_phone(phone):
+                flash(
+                    "Please enter a valid phone number (e.g. +91 9876543210 or 9876543210).",
+                    "error",
+                )
+            else:
+                db["admins"].update_one(
+                    {"_id": ObjectId(admin_id)}, {"$set": {"phone": phone}}
+                )
+                flash("Admin phone number updated successfully.", "success")
 
         elif action == "delete":
             admin_id = request.form.get("admin_id")

@@ -23,8 +23,16 @@
 <div class="profile-container fade-up visible">
     <div class="page-header">
         <h2 class="section-title" style="font-size: 2rem;">Admin <span>Profile</span></h2>
-        <a href="{{ url_for('admin_dashboard') }}" class="back-link">← Back to Dashboard</a>
+        {% if not missing_phone %}
+            <a href="{{ url_for('admin_dashboard') }}" class="back-link">← Back to Dashboard</a>
+        {% endif %}
     </div>
+
+    {% if missing_phone %}
+    <div style="background: rgba(200,168,75,0.12); border: 1px solid var(--gold); color: var(--gold-light); padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.95rem;">
+        <i class="fas fa-phone-alt"></i> <strong>Phone Number Required:</strong> Please add and save your phone number below to enable password recovery and access the Admin Portal.
+    </div>
+    {% endif %}
 
     <!-- Profile Update -->
     <div class="card">
@@ -38,6 +46,10 @@
             <div class="form-group">
                 <label for="name">Display Name</label>
                 <input type="text" id="name" name="name" class="form-control" value="{{ admin.name }}" required>
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone Number (Required for password recovery)</label>
+                <input type="tel" id="phone" name="phone" class="form-control" value="{{ phone_value }}" placeholder="+91 9876543210" required>
             </div>
             <button type="submit" class="btn-submit">Save Profile</button>
         </form>

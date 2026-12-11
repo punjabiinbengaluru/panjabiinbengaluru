@@ -12,7 +12,11 @@
     .form-panel { background: rgba(10,15,30,0.5); border: 1px solid var(--border); padding: 2rem; border-radius: 8px; height: fit-content; }
     .form-group { margin-bottom: 1rem; }
     .form-group label { display: block; margin-bottom: 0.5rem; color: var(--gold); font-size: 0.9rem; }
-    .form-group input[type="text"], .form-group input[type="email"], .form-group input[type="password"] { width: 100%; padding: 10px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 6px; color: var(--white); outline: none; }
+    .form-group input[type="text"], .form-group input[type="email"], .form-group input[type="password"], .form-group input[type="tel"] { width: 100%; padding: 10px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 6px; color: var(--white); outline: none; }
+    .phone-inline-form { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+    .phone-inline-form input { padding: 6px 10px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; color: var(--white); font-size: 0.85rem; width: 180px; }
+    .btn-save-phone { background: rgba(200,168,75,0.15); color: var(--gold); border: 1px solid var(--gold); padding: 6px 12px; border-radius: 4px; font-size: 0.8rem; cursor: pointer; }
+    .btn-save-phone:hover { background: rgba(200,168,75,0.25); }
     
     .checkbox-group { margin-bottom: 0.8rem; display: flex; align-items: center; gap: 10px; }
     .checkbox-group input { width: 16px; height: 16px; accent-color: var(--gold); }
@@ -48,6 +52,10 @@
                     <input type="email" name="email" required placeholder="john@domain.com">
                 </div>
                 <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" name="phone" required placeholder="+91 9876543210">
+                </div>
+                <div class="form-group">
                     <label>Temporary Password</label>
                     <input type="password" name="password" required minlength="8" placeholder="Must be at least 8 chars">
                 </div>
@@ -79,6 +87,16 @@
                     <div>
                         <strong style="font-size: 1.1rem; display: block; color: var(--gold);">{{ admin.name }}</strong>
                         <span style="color: var(--text-body); font-size: 0.9rem;"><i class="fas fa-envelope" style="color:var(--text-muted);"></i> {{ admin.email }}</span>
+                        <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;">
+                            <i class="fas fa-phone"></i> {{ admin.phone if admin.phone else 'No phone number set' }}
+                        </div>
+
+                        <form method="POST" class="phone-inline-form">
+                            <input type="hidden" name="action" value="update_phone">
+                            <input type="hidden" name="admin_id" value="{{ admin._id }}">
+                            <input type="tel" name="phone" value="{{ admin.get('phone', '') }}" placeholder="+91 9876543210" required>
+                            <button type="submit" class="btn-save-phone">Save Phone</button>
+                        </form>
                         
                         <div style="margin-top: 8px;">
                             {% if admin.roles.all_access %}<span class="role-badge">All Access</span>{% endif %}
