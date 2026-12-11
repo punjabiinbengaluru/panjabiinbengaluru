@@ -100,19 +100,23 @@ def get_mongo_client():
 
 def ensure_indexes(db):
     """Create indexes idempotently to prevent full-collection scans under load."""
-    try:
-        db["members"].create_index("email")
-        db["members"].create_index("username")
-        db["members"].create_index("account_status")
-        db["members"].create_index("approved_at")
-        db["events"].create_index([("status", 1), ("event_datetime", 1)])
-        db["applications"].create_index([("status", 1), ("submitted_at", -1)])
-        db["applications"].create_index("email")
-        db["admins"].create_index("email")
-        db["whatsapp_invites"].create_index("token")
-        db["whatsapp_invites"].create_index([("member_email", 1), ("created_at", -1)])
-    except Exception as exc:
-        app.logger.warning(f"Skipping index creation: {exc}")
+    index_specs = [
+        (db["members"], "email", {"unique": True}),
+        (db["members"], "username", {}),
+        (db["members"], "account_status", {}),
+        (db["members"], "approved_at", {}),
+        (db["events"], [("status", 1), ("event_datetime", 1)], {}),
+        (db["applications"], [("status", 1), ("submitted_at", -1)], {}),
+        (db["applications"], "email", {}),
+        (db["admins"], "email", {}),
+        (db["whatsapp_invites"], "token", {}),
+        (db["whatsapp_invites"], [("member_email", 1), ("created_at", -1)], {}),
+    ]
+    for collection, keys, opts in index_specs:
+        try:
+            collection.create_index(keys, **opts)
+        except Exception as exc:
+            app.logger.debug(f"Skipping index {keys} on {collection.name}: {exc}")
 
 
 def get_db():
