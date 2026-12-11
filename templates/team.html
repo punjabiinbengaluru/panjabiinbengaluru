@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Our Team — Panjabi in Bengaluru{% endblock %}
+{% block title %}Our Team — Punjabi in Bengaluru{% endblock %}
 {% block extra_css %}
 <style>
     .page-hero { padding:140px 2rem 100px; background:#050810; position:relative; overflow:hidden; text-align:center; }
@@ -24,6 +24,7 @@
     .team-role { display:inline-block; background:rgba(200,168,75,0.1); border:1px solid rgba(200,168,75,0.3); color:var(--gold); font-size:0.72rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:5px 14px; border-radius:50px; position:relative; z-index:1; }
     .team-card-body { padding:36px; }
     .team-bio { color:var(--text-muted); font-size:0.9rem; line-height:1.8; margin-bottom:2rem; }
+    .team-bio:last-child { margin-bottom:0; }
     .team-divider { height:1px; background:var(--border); margin-bottom:1.5rem; }
     .team-instagram { display:flex; align-items:center; gap:12px; text-decoration:none; padding:12px 16px; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:10px; transition:all 0.3s ease; }
     .team-instagram:hover { background:rgba(200,168,75,0.08); border-color:rgba(200,168,75,0.4); transform:translateY(-2px); }
@@ -76,6 +77,7 @@
                 </div>
                 <div class="team-card-body">
                     <p class="team-bio">{{ member.bio }}</p>
+                    {% if member.instagram %}
                     <div class="team-divider"></div>
                     <a href="{{ member.instagram }}" target="_blank" class="team-instagram">
                         <div class="ig-icon"><i class="fab fa-instagram"></i></div>
@@ -85,6 +87,7 @@
                         </div>
                         <i class="fas fa-arrow-right"></i>
                     </a>
+                    {% endif %}
                 </div>
             </div>
             {% endfor %}
@@ -101,7 +104,7 @@
         </div>
         <div class="join-card fade-up">
             <h2 class="section-title" style="font-size:clamp(2rem,4vw,3.2rem);">Want to Be Part of<br><span>Our Community?</span></h2>
-            <p>The founders built this for you. Join the hundreds of Panjabis who've found their tribe in Bangalore through Panjabi in Bengaluru.</p>
+            <p>The founders built this for you. Join the hundreds of Panjabis who've found their tribe in Bangalore through Punjabi in Bengaluru.</p>
             <div class="btns">
                 <a href="{{ url_for('join') }}" class="btn-primary"><i class="fas fa-crown"></i> Join the Club</a>
                 <a href="{{ url_for('contact') }}" class="btn-secondary">Connect With Us <i class="fas fa-arrow-right"></i></a>

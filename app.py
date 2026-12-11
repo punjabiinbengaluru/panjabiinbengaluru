@@ -32,6 +32,15 @@ load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "panjabi-in-bengaluru-secret-2024")
 
+PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "https://www.punjabiinbengaluru.com").rstrip("/")
+
+
+def build_public_url(endpoint, **values):
+    """Build an absolute public URL on the configured punjabiinbengaluru.com domain."""
+    path = url_for(endpoint, _external=False, **values)
+    return f"{PUBLIC_SITE_URL}{path}"
+
+
 @app.context_processor
 def inject_domain():
     domain = os.environ.get("DOMAIN") or os.environ.get("VERCEL_URL")
@@ -61,7 +70,7 @@ TEAM_MEMBERS = [
     {
         "name": "Mehakdeep Singh",
         "role": "Co-Founder & Community Lead",
-        "bio": "Passionate about building bridges between Punjabis across India. Mehakdeep leads community strategy, events, and growth initiatives for Panjabi in Bengaluru.",
+        "bio": "Passionate about building bridges between Punjabis across India. Mehakdeep leads community strategy, events, and growth initiatives for Punjabi in Bengaluru.",
         "instagram": "https://www.instagram.com/mehak.shokar/",
         "instagram_handle": "@mehak.shokar",
         "initials": "MS",
@@ -75,20 +84,16 @@ TEAM_MEMBERS = [
         "initials": "KP",
     },
     {
-        "name": "Karanbir Singh",
-        "role": "Co-Founder & Creative Director",
-        "bio": "The creative force behind the brand, Karanbir shapes the visual identity, storytelling, and cultural vision of Panjabi in Bengaluru.",
-        "instagram": "https://www.instagram.com/kabirunfiltered/",
-        "instagram_handle": "@kabirunfiltered",
-        "initials": "KS",
+        "name": "Preet Sahota",
+        "role": "Events Head",
+        "bio": "The engine behind every unforgettable gathering, Preet curates and leads all events and meetups — bringing the community together one incredible experience at a time.",
+        "initials": "PS",
     },
     {
-        "name": "Preet Sahota",
-        "role": "Co-Founder & Head of Events",
-        "bio": "The engine behind every unforgettable gathering, Preet curates and leads all events and meetups — bringing the community together one incredible experience at a time.",
-        "instagram": "https://www.instagram.com/preet_sahota113?igsh=Y2txZ3ZpNzE0ZWM=",
-        "instagram_handle": "@preet_sahota113",
-        "initials": "PS",
+        "name": "Karanbir Singh",
+        "role": "Content Lead",
+        "bio": "The creative force behind the brand, Karanbir shapes the visual identity, storytelling, and cultural vision of Punjabi in Bengaluru.",
+        "initials": "KS",
     },
 ]
 
@@ -547,7 +552,7 @@ def join():
             app.logger.error(f"MongoDB error on join submission: {e}")
             flash(
                 "We received your application but had a technical hiccup saving it. "
-                "Please email us at info@panjabiinbengaluru.com to confirm.",
+                "Please email us at info@punjabiinbengaluru.com to confirm.",
                 "error",
             )
 
@@ -1671,7 +1676,7 @@ def send_email_message(recipient_email, subject, body, is_html=False, attachment
         return False
 
     msg = MIMEMultipart()
-    msg["From"] = f"Admin Team, Panjabi in Bengaluru <{sender_email}>"
+    msg["From"] = f"Admin Team, Punjabi in Bengaluru <{sender_email}>"
     msg["To"] = recipient_email
     msg["Subject"] = subject
     msg.attach(MIMEText(body, "html" if is_html else "plain"))
@@ -1706,11 +1711,11 @@ def send_email_message(recipient_email, subject, body, is_html=False, attachment
 
 
 def build_welcome_email(member_name, member_email, temp_password=None, whatsapp_link=None, is_wa_member=False, login_mode="new"):
-    subject = "Welcome to Panjabi in Bengaluru! Your Membership is Approved 🎉"
+    subject = "Welcome to Punjabi in Bengaluru! Your Membership is Approved 🎉"
 
     body = f"""Greetings {member_name},
 
-We are absolutely thrilled to share that your membership application has been approved! Welcome to the Panjabi in Bengaluru family.
+We are absolutely thrilled to share that your membership application has been approved! Welcome to the Punjabi in Bengaluru family.
 
 Whether you are looking to celebrate our shared heritage, build new professional connections, or simply find a vibrant slice of Punjab right here in Namma Bengaluru, you have come to the exact right place. We cannot wait to see the energy and ideas you will bring to our community.
 
@@ -1719,17 +1724,19 @@ To get you started, here are your official access details for the community port
 Your Login Credentials
 """
 
+    login_url = build_public_url("login")
+
     if login_mode == "new" and temp_password:
         body += f"""Please use the details below to log into your new account. For your security, you will be prompted to create a new, permanent password immediately upon your first login.
 
-Login Portal: https://www.panjabiinbengaluru.com/login
+Login Portal: {login_url}
 Registered Email: {member_email}
 Password: {temp_password}
 """
     else:
         body += f"""Your account remains active with your existing login details.
 
-Login Portal: https://www.panjabiinbengaluru.com/login
+Login Portal: {login_url}
 Registered Email: {member_email}
 Password: Use your existing account password.
 """
@@ -1751,7 +1758,7 @@ Note: This is a personalized invite link generated specifically for you. It can 
     else:
         body += "\n(WhatsApp invite link will be shared with you shortly by the Admin team)\n"
 
-    body += """
+    body += f"""
 If you have any trouble logging in or accessing the group, simply reply to this email, and our team will get it sorted out for you right away.
 
 Once again, welcome to the community. We look forward to seeing you at our next meetup!
@@ -1759,8 +1766,8 @@ Once again, welcome to the community. We look forward to seeing you at our next 
 Warm regards,
 
 Admin Team, 
-Panjabi in Bengaluru
-https://www.panjabiinbengaluru.com
+Punjabi in Bengaluru
+{PUBLIC_SITE_URL}
 """
 
     return subject, body
@@ -1790,12 +1797,13 @@ def send_approval_email(member_name, member_email, temp_password, whatsapp_link,
 
 
 def send_member_password_reset_email(member_name, member_email, temp_password):
-    subject = "Your Panjabi in Bengaluru password has been reset"
+    login_url = build_public_url("login")
+    subject = "Your Punjabi in Bengaluru password has been reset"
     body = f"""Hello {member_name},
 
-An administrator has reset your password for the Panjabi in Bengaluru member portal.
+An administrator has reset your password for the Punjabi in Bengaluru member portal.
 
-Login Portal: https://www.panjabiinbengaluru.com/login
+Login Portal: {login_url}
 Registered Email: {member_email}
 Temporary Password: {temp_password}
 
@@ -1806,19 +1814,19 @@ If you did not expect this change, please contact the admin team immediately.
 Warm regards,
 
 Admin Team,
-Panjabi in Bengaluru
-https://www.panjabiinbengaluru.com
+Punjabi in Bengaluru
+{PUBLIC_SITE_URL}
 """
     return send_email_message(member_email, subject, body)
 
 
 def send_forgot_password_email(name, recipient_email, temp_password, is_admin=False):
     portal_label = "Admin Portal" if is_admin else "Member Portal"
-    login_url = url_for("admin_login" if is_admin else "login", _external=True)
-    subject = f"Your Panjabi in Bengaluru {portal_label} One-Time Password"
+    login_url = build_public_url("admin_login" if is_admin else "login")
+    subject = f"Your Punjabi in Bengaluru {portal_label} One-Time Password"
     body = f"""Hello {name},
 
-We received a forgot password request for your Panjabi in Bengaluru {portal_label} account.
+We received a forgot password request for your Punjabi in Bengaluru {portal_label} account.
 
 Login Portal: {login_url}
 Registered Email: {recipient_email}
@@ -1831,8 +1839,8 @@ If you did not request this reset, please contact our team immediately.
 Warm regards,
 
 Admin Team,
-Panjabi in Bengaluru
-https://www.panjabiinbengaluru.com
+Punjabi in Bengaluru
+{PUBLIC_SITE_URL}
 """
     return send_email_message(recipient_email, subject, body)
 
@@ -2046,7 +2054,7 @@ def get_active_whatsapp_invite_url(db, member_email):
     if not invite:
         return None
 
-    return url_for("whatsapp_invite", token=invite["token"], _external=True)
+    return build_public_url("whatsapp_invite", token=invite["token"])
 
 
 def create_whatsapp_invite(db, member_email):
@@ -2062,7 +2070,7 @@ def create_whatsapp_invite(db, member_email):
             "created_at": datetime.now(timezone.utc),
         }
     )
-    return url_for("whatsapp_invite", token=token, _external=True)
+    return build_public_url("whatsapp_invite", token=token)
 
 
 @app.route("/admin-portal/memberships/<app_id>/<action>", methods=["POST"])
@@ -2134,7 +2142,7 @@ def process_membership(app_id, action):
                         "created_at": datetime.now(timezone.utc),
                     }
                 )
-                invite_url = url_for("whatsapp_invite", token=token, _external=True)
+                invite_url = build_public_url("whatsapp_invite", token=token)
 
             email_sent = send_approval_email(
                 app_doc["name"], 
