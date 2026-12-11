@@ -1,84 +1,87 @@
 {% extends "base.html" %}
-{% block title %}Admin Dashboard | Punjabi in Bengaluru{% endblock %}
-
-{% block extra_css %}
-<style>
-    .admin-container { max-width: 1200px; margin: 4rem auto; padding: 0 2rem; }
-    .admin-header { background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.3); padding: 2rem; border-radius: 12px; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; }
-    .admin-header h1 { font-family: 'Space Grotesk', sans-serif; font-size: 2rem; color: #FCA5A5; }
-    
-    .role-badge { display: inline-block; background: rgba(200,168,75,0.1); border: 1px solid var(--gold); padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; color: var(--gold); margin-right: 5px; }
-
-    .module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
-    .module-card { background: rgba(10,15,30,0.5); border: 1px solid var(--border); padding: 2rem; border-radius: 12px; transition: transform 0.3s ease; }
-    .module-card:hover { transform: translateY(-3px); }
-    .module-card h3 { color: var(--white); margin-bottom: 1rem; }
-    .module-card p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
-    .stat-circle { display: inline-flex; align-items: center; justify-content: center; background: var(--gradient-gold); color: var(--navy); width: 32px; height: 32px; border-radius: 50%; font-weight: bold; margin-left: 8px; font-size: 0.8rem; }
-</style>
-{% endblock %}
+{% block title %}Admin Dashboard — Punjabi in Bengaluru{% endblock %}
 
 {% block content %}
-<div class="admin-container fade-up visible">
-    <div class="admin-header">
-        <div>
-            <h1>Admin Control Center</h1>
-            <p style="color:var(--text-muted); margin-top: 5px;">Welcome, {{ name }}</p>
-            <div style="margin-top: 10px;">
-                {% if roles.all_access %}<span class="role-badge">All Access (Super Admin)</span>{% endif %}
-                {% if roles.membership_approver_rights %}<span class="role-badge">Membership Approver</span>{% endif %}
-                {% if roles.broadcasting_rights %}<span class="role-badge">Broadcaster</span>{% endif %}
+<section class="dark sec sec--tight">
+    <div class="wrap">
+        <div class="portal-head">
+            <div class="stack" style="gap: 10px;">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Admin Portal</p>
+                <h1 class="h2">Admin <em>Control Center</em></h1>
+                <p class="body sub">Signed in as <strong>{{ name }}</strong></p>
+                <div class="badge-row">
+                    {% if roles.all_access %}<span class="tag tag--champagne">All Access (Super Admin)</span>{% endif %}
+                    {% if roles.membership_approver_rights %}<span class="tag tag--sage">Membership Approver</span>{% endif %}
+                    {% if roles.broadcasting_rights %}<span class="tag tag--coral">Broadcaster</span>{% endif %}
+                </div>
+            </div>
+
+            <div class="cta-row">
+                <a href="{{ url_for('admin_profile') }}" class="btn btn--line-light">Admin Profile</a>
+                <a href="{{ url_for('admin_logout') }}" class="btn btn--danger">Exit Admin</a>
             </div>
         </div>
-        <div style="display: flex; gap: 10px;">
-            <a href="{{ url_for('admin_profile') }}" class="btn-secondary" style="border-color: var(--gold); color: var(--gold); padding: 10px 20px;"><i class="fas fa-user-edit"></i> Profile</a>
-            <a href="{{ url_for('admin_logout') }}" class="btn-secondary" style="border-color: rgba(239,68,68,0.5); color: #FCA5A5; padding: 10px 20px;">Exit Admin</a>
+
+        <div class="kpi-row">
+            <div class="kpi-box">
+                <span class="kpi-val">{{ pending_apps }}</span>
+                <span class="kpi-lbl">Pending Applications</span>
+            </div>
+            <div class="kpi-box">
+                <span class="kpi-val">{{ total_members }}</span>
+                <span class="kpi-lbl">Active Members</span>
+            </div>
+        </div>
+
+        <div class="mod-grid">
+            {% if roles.all_access or roles.membership_approver_rights %}
+            <article class="mod-card">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Applications</p>
+                <h2 class="h3">Pending Memberships</h2>
+                <p class="body sub">Review, approve, or reject new membership applications ({{ pending_apps }} waiting).</p>
+                <a href="{{ url_for('admin_memberships') }}" class="btn btn--gold">Manage Applications</a>
+            </article>
+            {% endif %}
+
+            {% if roles.all_access or roles.broadcasting_rights %}
+            <article class="mod-card">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Gatherings</p>
+                <h2 class="h3">Event Hosting</h2>
+                <p class="body sub">Propose new events, review drafts from other admins, and manage registrations.</p>
+                <a href="{{ url_for('admin_events') }}" class="btn btn--gold">Manage Events</a>
+            </article>
+            {% endif %}
+
+            {% if roles.all_access %}
+            <article class="mod-card">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Permissions</p>
+                <h2 class="h3">Admin Access</h2>
+                <p class="body sub">Create administrator accounts, update recovery phone numbers, and assign portal rights.</p>
+                <a href="{{ url_for('manage_admins') }}" class="btn btn--gold">Manage Admins</a>
+            </article>
+
+            <article class="mod-card">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Outreach</p>
+                <h2 class="h3">Member Communications</h2>
+                <p class="body sub">Retrigger welcome emails, issue WhatsApp invites, or broadcast updates with attachments.</p>
+                <a href="{{ url_for('admin_communications') }}" class="btn btn--gold">Open Utilities</a>
+            </article>
+
+            <article class="mod-card">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Moderation</p>
+                <h2 class="h3">Member Controls</h2>
+                <p class="body sub">Reset member passwords, apply timed pauses, or soft-delete member accounts.</p>
+                <a href="{{ url_for('admin_member_controls') }}" class="btn btn--gold">Open Controls</a>
+            </article>
+            {% endif %}
+
+            <article class="mod-card">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Analytics</p>
+                <h2 class="h3">Portal Stats</h2>
+                <p class="body sub">Track approvals, first logins, password updates, WhatsApp joins, and attendance across {{ total_members }} live members.</p>
+                <a href="{{ url_for('admin_stats') }}" class="btn btn--gold">View Stats</a>
+            </article>
         </div>
     </div>
-
-    <div class="module-grid">
-        {% if roles.all_access or roles.membership_approver_rights %}
-        <div class="module-card">
-            <h3><i class="fas fa-users-cog" style="color:var(--gold); margin-right: 10px;"></i> Pending Memberships <span class="stat-circle">{{ pending_apps }}</span></h3>
-            <p>Review, approve, or reject new user registrations to the portal.</p>
-            <a href="{{ url_for('admin_memberships') }}" class="btn-primary" style="padding: 10px 20px;">Manage Applications</a>
-        </div>
-        {% endif %}
-
-        {% if roles.all_access or roles.broadcasting_rights %}
-        <div class="module-card">
-            <h3><i class="fas fa-calendar-alt" style="color:var(--gold); margin-right: 10px;"></i> Event Hosting</h3>
-            <p>Propose new events or approve drafts from other administrators.</p>
-            <a href="{{ url_for('admin_events') }}" class="btn-primary" style="padding: 10px 20px;">Manage Events</a>
-        </div>
-        {% endif %}
-        
-        {% if roles.all_access %}
-        <div class="module-card">
-            <h3><i class="fas fa-user-shield" style="color:var(--gold); margin-right: 10px;"></i> Admin Access</h3>
-            <p>Create new admin accounts and assign their specific portal permissions.</p>
-            <a href="{{ url_for('manage_admins') }}" class="btn-primary" style="padding: 10px 20px;">Manage Admins</a>
-        </div>
-
-        <div class="module-card">
-            <h3><i class="fas fa-envelope-open-text" style="color:var(--gold); margin-right: 10px;"></i> Member Communications</h3>
-            <p>Retrigger welcome mail with existing or fresh login details, resend WhatsApp invites, or send other member updates.</p>
-            <a href="{{ url_for('admin_communications') }}" class="btn-primary" style="padding: 10px 20px;">Open Utilities</a>
-        </div>
-
-        <div class="module-card">
-            <h3><i class="fas fa-user-cog" style="color:var(--gold); margin-right: 10px;"></i> Member Controls</h3>
-            <p>Reset passwords, pause member access for a fixed time frame, or soft-delete member accounts from one place.</p>
-            <a href="{{ url_for('admin_member_controls') }}" class="btn-primary" style="padding: 10px 20px;">Open Controls</a>
-        </div>
-        {% endif %}
-        
-        <div class="module-card">
-            <h3><i class="fas fa-chart-line" style="color:var(--gold); margin-right: 10px;"></i> Portal Stats</h3>
-            <p>Total Live Members: <strong>{{ total_members }}</strong></p>
-            <p style="margin-top: 5px; margin-bottom: 1rem;">View detailed statistics and usage for approved members.</p>
-            <a href="{{ url_for('admin_stats') }}" class="btn-primary" style="padding: 10px 20px;">View Stats</a>
-        </div>
-    </div>
-</div>
+</section>
 {% endblock %}

@@ -1,79 +1,74 @@
 {% extends "base.html" %}
-{% block title %}Admin Profile | Admin Portal{% endblock %}
-
-{% block extra_css %}
-<style>
-    .profile-container { max-width: 600px; margin: 4rem auto; padding: 0 2rem; }
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-    .back-link { color: var(--gold); text-decoration: none; font-size: 0.9rem; }
-    
-    .card { background: rgba(10,15,30,0.5); border: 1px solid var(--border); border-radius: 8px; padding: 2rem; margin-bottom: 2rem; }
-    .card h3 { color: var(--gold); margin-bottom: 1.5rem; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
-    
-    .form-group { margin-bottom: 1.5rem; }
-    .form-group label { display: block; color: var(--text-muted); margin-bottom: 0.5rem; font-size: 0.9rem; }
-    .form-control { width: 100%; padding: 0.8rem; background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 4px; color: var(--white); font-size: 1rem; }
-    
-    .btn-submit { background: var(--gold); color: black; border: none; padding: 0.8rem 1.5rem; border-radius: 4px; font-weight: bold; cursor: pointer; width: 100%; transition: all 0.3s ease; }
-    .btn-submit:hover { background: #d4af37; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(200,168,75,0.2); }
-</style>
-{% endblock %}
+{% block title %}Admin Profile — Punjabi in Bengaluru{% endblock %}
 
 {% block content %}
-<div class="profile-container fade-up visible">
-    <div class="page-header">
-        <h2 class="section-title" style="font-size: 2rem;">Admin <span>Profile</span></h2>
-        {% if not missing_phone %}
-            <a href="{{ url_for('admin_dashboard') }}" class="back-link">← Back to Dashboard</a>
+<section class="dark phero" style="padding-block: 44px 52px;">
+    <div class="wrap">
+        <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
+            <div class="stack" style="gap: 8px;">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Admin Settings</p>
+                <h1 class="h2">Admin <em>Profile</em></h1>
+            </div>
+            {% if not missing_phone %}
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn--line-light">&larr; Back to Dashboard</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="light sec sec--tight">
+    <div class="wrap wrap--narrow stack" style="gap: 36px;">
+        {% if missing_phone %}
+        <div class="notice-box" style="border-color: var(--wine);">
+            <strong>Phone Number Required:</strong> Please add and save your phone number below to enable password recovery and access the Admin Portal.
+        </div>
         {% endif %}
-    </div>
 
-    {% if missing_phone %}
-    <div style="background: rgba(200,168,75,0.12); border: 1px solid var(--gold); color: var(--gold-light); padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.95rem;">
-        <i class="fas fa-phone-alt"></i> <strong>Phone Number Required:</strong> Please add and save your phone number below to enable password recovery and access the Admin Portal.
-    </div>
-    {% endif %}
+        <div class="panel stack">
+            <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Identity</p>
+            <h2 class="h3">Update Profile</h2>
+            <form method="POST" action="{{ url_for('admin_profile') }}" class="stack">
+                <input type="hidden" name="action" value="update_profile" />
+                <div class="field">
+                    <label for="email">Admin Email (Cannot be changed)</label>
+                    <input type="email" id="email" class="inp" value="{{ admin.email }}" disabled />
+                </div>
+                <div class="field">
+                    <label for="name">Display Name</label>
+                    <input type="text" id="name" name="name" class="inp" value="{{ admin.name }}" required />
+                </div>
+                <div class="field">
+                    <label for="phone">Phone Number (Required for password recovery)</label>
+                    <input type="tel" id="phone" name="phone" class="inp" value="{{ phone_value }}" placeholder="+91 9876543210" required />
+                </div>
+                <div>
+                    <button type="submit" class="btn btn--midnight">Save Profile</button>
+                </div>
+            </form>
+        </div>
 
-    <!-- Profile Update -->
-    <div class="card">
-        <h3><i class="fas fa-user-edit"></i> Update Profile</h3>
-        <form method="POST" action="{{ url_for('admin_profile') }}">
-            <input type="hidden" name="action" value="update_profile">
-            <div class="form-group">
-                <label for="email">Admin Email (Cannot be changed)</label>
-                <input type="email" id="email" class="form-control" value="{{ admin.email }}" disabled style="opacity: 0.7; cursor: not-allowed;">
-            </div>
-            <div class="form-group">
-                <label for="name">Display Name</label>
-                <input type="text" id="name" name="name" class="form-control" value="{{ admin.name }}" required>
-            </div>
-            <div class="form-group">
-                <label for="phone">Phone Number (Required for password recovery)</label>
-                <input type="tel" id="phone" name="phone" class="form-control" value="{{ phone_value }}" placeholder="+91 9876543210" required>
-            </div>
-            <button type="submit" class="btn-submit">Save Profile</button>
-        </form>
+        <div class="panel stack">
+            <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Security</p>
+            <h2 class="h3">Change Password</h2>
+            <form method="POST" action="{{ url_for('admin_profile') }}" class="stack">
+                <input type="hidden" name="action" value="change_password" />
+                <div class="field">
+                    <label for="current_password">Current Password</label>
+                    <input type="password" id="current_password" name="current_password" class="inp" required />
+                </div>
+                <div class="field">
+                    <label for="new_password">New Password (Min 8 characters)</label>
+                    <input type="password" id="new_password" name="new_password" class="inp" required minlength="8" />
+                </div>
+                <div class="field">
+                    <label for="confirm_password">Confirm New Password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="inp" required minlength="8" />
+                </div>
+                <div>
+                    <button type="submit" class="btn btn--wine">Change Password</button>
+                </div>
+            </form>
+        </div>
     </div>
-
-    <!-- Password Change -->
-    <div class="card">
-        <h3><i class="fas fa-lock"></i> Change Password</h3>
-        <form method="POST" action="{{ url_for('admin_profile') }}">
-            <input type="hidden" name="action" value="change_password">
-            <div class="form-group">
-                <label for="current_password">Current Password</label>
-                <input type="password" id="current_password" name="current_password" class="form-control" required>
-            </div>
-            <div class="form-group">
-                <label for="new_password">New Password (Min 8 characters)</label>
-                <input type="password" id="new_password" name="new_password" class="form-control" required minlength="8">
-            </div>
-            <div class="form-group">
-                <label for="confirm_password">Confirm New Password</label>
-                <input type="password" id="confirm_password" name="confirm_password" class="form-control" required minlength="8">
-            </div>
-            <button type="submit" class="btn-submit">Change Password</button>
-        </form>
-    </div>
-</div>
+</section>
 {% endblock %}

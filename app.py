@@ -17,20 +17,37 @@ import string
 import random
 import secrets
 import base64
+import hashlib
+import threading
 from datetime import datetime, timezone, timedelta
 from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import Flask, render_template, request, redirect, url_for, flash, session, g, Response, abort, send_from_directory
 from pymongo import MongoClient
 from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
 from bson.objectid import ObjectId
 
+try:
+    from whitenoise import WhiteNoise
+except ImportError:
+    WhiteNoise = None
+
 load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "panjabi-in-bengaluru-secret-2024")
+
+if WhiteNoise is not None:
+    static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+    os.makedirs(static_dir, exist_ok=True)
+    app.wsgi_app = WhiteNoise(
+        app.wsgi_app,
+        root=static_dir,
+        prefix="static/",
+        max_age=31536000,
+    )
 
 PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "https://www.punjabiinbengaluru.com").rstrip("/")
 
@@ -59,11 +76,138 @@ def inject_domain():
 # ── MongoDB Atlas ────────────────────────────────────────────────────────────
 MONGO_URI = os.environ.get("MONGO_URI", "")
 
+_mongo_client = None
+_mongo_lock = threading.Lock()
+_indexes_ensured = False
+
+
+def get_mongo_client():
+    """Return a thread-safe singleton MongoClient with connection pooling."""
+    global _mongo_client
+    if _mongo_client is None:
+        with _mongo_lock:
+            if _mongo_client is None:
+                _mongo_client = MongoClient(
+                    MONGO_URI,
+                    maxPoolSize=50,
+                    minPoolSize=2,
+                    maxIdleTimeMS=45000,
+                    connectTimeoutMS=5000,
+                    serverSelectionTimeoutMS=5000,
+                )
+    return _mongo_client
+
+
+def ensure_indexes(db):
+    """Create indexes idempotently to prevent full-collection scans under load."""
+    try:
+        db["members"].create_index("email")
+        db["members"].create_index("username")
+        db["members"].create_index("account_status")
+        db["members"].create_index("approved_at")
+        db["events"].create_index([("status", 1), ("event_datetime", 1)])
+        db["applications"].create_index([("status", 1), ("submitted_at", -1)])
+        db["applications"].create_index("email")
+        db["admins"].create_index("email")
+        db["whatsapp_invites"].create_index("token")
+        db["whatsapp_invites"].create_index([("member_email", 1), ("created_at", -1)])
+    except Exception as exc:
+        app.logger.warning(f"Skipping index creation: {exc}")
+
 
 def get_db():
-    """Return the MembershipApplications database (lazy connection)."""
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
-    return client["MembershipApplications"]
+    """Return the MembershipApplications database using a pooled singleton client."""
+    global _indexes_ensured
+    db = get_mongo_client()["MembershipApplications"]
+    if not _indexes_ensured and MONGO_URI:
+        with _mongo_lock:
+            if not _indexes_ensured:
+                ensure_indexes(db)
+                _indexes_ensured = True
+    return db
+
+
+def parse_object_id(raw_id):
+    """Safely parse a string into a BSON ObjectId, returning None if invalid."""
+    try:
+        return ObjectId(raw_id)
+    except Exception:
+        return None
+
+
+def decode_data_uri(data_uri, default_mime="image/jpeg"):
+    """Decode a base64 data URI (or raw base64 string) into (bytes, mimetype)."""
+    if not data_uri:
+        return None, default_mime
+    mime = default_mime
+    b64_payload = data_uri
+    if isinstance(data_uri, str) and data_uri.startswith("data:") and ";base64," in data_uri:
+        header, b64_payload = data_uri.split(";base64,", 1)
+        mime = header[5:] or default_mime
+    try:
+        return base64.b64decode(b64_payload), mime
+    except Exception:
+        return None, mime
+
+
+def get_banner_event_ids(db, query):
+    """Return a set of string event IDs matching query that have a stored banner without fetching blobs."""
+    try:
+        cursor = db["events"].find(
+            {
+                **query,
+                "$or": [
+                    {"has_banner": True},
+                    {"banner_data": {"$nin": [None, ""]}},
+                    {"banner": {"$nin": [None, ""]}},
+                ],
+            },
+            {"_id": 1},
+        )
+        return {str(doc["_id"]) for doc in cursor}
+    except Exception:
+        return set()
+
+
+def get_event_screenshot_reg_ids(db, event_oid):
+    """Return registration IDs that have a payment screenshot without transferring base64 payloads."""
+    try:
+        pipeline = [
+            {"$match": {"_id": event_oid}},
+            {
+                "$project": {
+                    "screenshot_ids": {
+                        "$map": {
+                            "input": {
+                                "$filter": {
+                                    "input": {"$ifNull": ["$registrations", []]},
+                                    "as": "r",
+                                    "cond": {
+                                        "$or": [
+                                            {"$eq": ["$$r.has_payment_screenshot", True]},
+                                            {
+                                                "$and": [
+                                                    {"$ne": ["$$r.payment_screenshot", None]},
+                                                    {"$ne": ["$$r.payment_screenshot", ""]},
+                                                ]
+                                            },
+                                        ]
+                                    },
+                                }
+                            },
+                            "as": "r",
+                            "in": "$$r.id",
+                        }
+                    }
+                }
+            },
+        ]
+        result = list(db["events"].aggregate(pipeline))
+        if result:
+            return set(result[0].get("screenshot_ids") or [])
+    except Exception:
+        pass
+    return set()
 
 
 TEAM_MEMBERS = [
@@ -182,10 +326,17 @@ def get_account_phone(db, account, is_admin=False):
 
 
 def find_account_by_phone(db, phone_input, is_admin=False):
-    if not canonical_phone_digits(phone_input):
+    norm_target = canonical_phone_digits(phone_input)
+    if not norm_target:
         return None
     collection_name = "admins" if is_admin else "members"
-    for doc in db[collection_name].find():
+    projection = {"email": 1, "phone": 1, "account_status": 1, "paused_until": 1, "name": 1}
+    if len(norm_target) >= 10:
+        tail = norm_target[-10:]
+        for doc in db[collection_name].find({"phone": {"$regex": re.escape(tail)}}, projection):
+            if phones_match(doc.get("phone", ""), phone_input):
+                return doc
+    for doc in db[collection_name].find({}, projection):
         doc_phone = get_account_phone(db, doc, is_admin=is_admin)
         if phones_match(doc_phone, phone_input):
             return doc
@@ -296,6 +447,8 @@ def login_required(f):
             flash(access_issue, "error")
             return redirect(url_for("login"))
 
+        g.current_member = member
+
         if member.get("is_first_login") and request.endpoint not in (
             "change_password",
             "logout",
@@ -322,6 +475,8 @@ def admin_required(f):
             session.pop("admin_roles", None)
             session.pop("admin_master_login", None)
             return redirect(url_for("admin_login"))
+
+        g.current_admin = admin
 
         if (
             not session.get("admin_master_login")
@@ -364,6 +519,12 @@ def role_required(role_name):
     return decorator
 
 
+@app.route("/favicon.ico")
+def favicon():
+    assets_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "assets")
+    return send_from_directory(assets_dir, "PIB_Monogram_Wine.svg", mimetype="image/svg+xml")
+
+
 @app.route("/")
 def home():
     return render_template("home.html")
@@ -383,7 +544,15 @@ def team():
 def public_events():
     db = get_db()
     now = datetime.now()
-    events = list(db["events"].find({"status": "approved"}).sort("event_datetime", 1))
+    events = list(
+        db["events"]
+        .find(
+            {"status": "approved"},
+            {"banner_data": 0, "banner": 0, "audit_log": 0, "registrations": 0},
+        )
+        .sort("event_datetime", 1)
+    )
+    banner_ids = get_banner_event_ids(db, {"status": "approved"})
 
     public_live_events = []
     public_past_events = []
@@ -404,8 +573,8 @@ def public_events():
         elif event.get("is_paid") == False:
             event["is_paid"] = "no"
 
-        if "banner_data" in event and event["banner_data"]:
-            event["banner"] = event["banner_data"]
+        if event.get("has_banner") or str(event["_id"]) in banner_ids:
+            event["banner"] = url_for("event_banner", event_id=event["_id"])
 
         if event.get("event_datetime") and event["event_datetime"].replace(tzinfo=None) >= now:
             public_live_events.append(event)
@@ -418,6 +587,47 @@ def public_events():
         "events.html",
         live_events=public_live_events,
         past_events=public_past_events,
+    )
+
+
+@app.route("/events/<event_id>/banner")
+def event_banner(event_id):
+    event_oid = parse_object_id(event_id)
+    if not event_oid:
+        abort(404)
+
+    db = get_db()
+    event = db["events"].find_one(
+        {"_id": event_oid},
+        {"banner_data": 1, "banner": 1, "status": 1, "audiences": 1},
+    )
+    if not event:
+        abort(404)
+
+    is_admin = "admin_email" in session
+    if not is_admin:
+        if event.get("status") != "approved":
+            abort(404)
+        if not event_is_public(event) and not session.get("member_email"):
+            abort(403)
+
+    raw_banner = event.get("banner_data") or event.get("banner")
+    img_bytes, mimetype = decode_data_uri(raw_banner)
+    if not img_bytes:
+        abort(404)
+
+    etag = f'"{hashlib.md5(img_bytes).hexdigest()}"'
+    if request.headers.get("If-None-Match") == etag:
+        return Response(status=304)
+
+    cache_control = "public, max-age=3600" if event_is_public(event) else "private, max-age=3600"
+    return Response(
+        img_bytes,
+        mimetype=mimetype,
+        headers={
+            "Cache-Control": cache_control,
+            "ETag": etag,
+        },
     )
 
 
@@ -633,7 +843,7 @@ def change_password():
 @login_required
 def profile():
     db = get_db()
-    member = db["members"].find_one({"email": session.get("member_email")})
+    member = g.get("current_member") or db["members"].find_one({"email": session.get("member_email")})
     
     if request.method == "POST":
         updates = {}
@@ -692,7 +902,7 @@ def public_profile(username):
 @login_required
 def dashboard():
     db = get_db()
-    member = db["members"].find_one({"email": session["member_email"]})
+    member = g.get("current_member") or db["members"].find_one({"email": session["member_email"]})
 
     if not member:
         session.clear()
@@ -700,8 +910,19 @@ def dashboard():
 
     now = datetime.now()
     all_events = list(
-        db["events"].find({"status": "approved"}).sort("event_datetime", 1)
+        db["events"]
+        .find(
+            {"status": "approved"},
+            {
+                "banner_data": 0,
+                "banner": 0,
+                "audit_log": 0,
+                "registrations.payment_screenshot": 0,
+            },
+        )
+        .sort("event_datetime", 1)
     )
+    banner_ids = get_banner_event_ids(db, {"status": "approved"})
 
     live_events = []
     past_events = []
@@ -731,8 +952,8 @@ def dashboard():
         elif event.get("is_paid") == False:
             event["is_paid"] = "no"
 
-        if "banner_data" in event and event["banner_data"]:
-            event["banner"] = event["banner_data"]
+        if event.get("has_banner") or str(event["_id"]) in banner_ids:
+            event["banner"] = url_for("event_banner", event_id=event["_id"])
 
         if (
             event.get("event_datetime")
@@ -755,23 +976,35 @@ def dashboard():
 
 @app.route("/events/<event_id>")
 def event_details(event_id):
-    from bson.objectid import ObjectId
+    event_oid = parse_object_id(event_id)
+    if not event_oid:
+        flash("Event not found.", "error")
+        return redirect(url_for("public_events"))
 
     db = get_db()
     member = None
     member_email = session.get("member_email")
     if member_email:
-        member = db["members"].find_one({"email": member_email})
+        member = find_doc_by_email(db["members"], member_email)
         access_issue = get_member_access_issue(member, db=db)
         if access_issue:
             session.clear()
             flash(access_issue, "error")
             return redirect(url_for("login"))
-    event = db["events"].find_one({"_id": ObjectId(event_id)})
+
+    event = db["events"].find_one(
+        {"_id": event_oid},
+        {
+            "banner_data": 0,
+            "banner": 0,
+            "audit_log": 0,
+            "registrations.payment_screenshot": 0,
+        },
+    )
 
     if not event or event.get("status") != "approved":
         flash("Event not found.", "error")
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("dashboard") if member else url_for("public_events"))
 
     if not event_is_public(event) and not member:
         flash("Please log in to view this event.", "error")
@@ -789,8 +1022,8 @@ def event_details(event_id):
     elif event.get("is_paid") == False:
         event["is_paid"] = "no"
 
-    if "banner_data" in event and event["banner_data"]:
-        event["banner"] = event["banner_data"]
+    if event.get("has_banner") or str(event["_id"]) in get_banner_event_ids(db, {"_id": event_oid}):
+        event["banner"] = url_for("event_banner", event_id=event["_id"])
 
     registration_open = not event_has_passed(event)
 
@@ -930,15 +1163,15 @@ def register_event(event_id):
     if is_paid and require_screenshot:
         screenshot_file = request.files.get("payment_screenshot")
         if screenshot_file and screenshot_file.filename:
-            import base64
-
+            mime = screenshot_file.mimetype or "image/jpeg"
             registration["payment_screenshot"] = (
-                "data:image/jpeg;base64,"
+                f"data:{mime};base64,"
                 + base64.b64encode(screenshot_file.read()).decode("utf-8")
             )
+            registration["has_payment_screenshot"] = True
         else:
             flash("Payment screenshot is required for paid events.", "error")
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("dashboard") if member else url_for("event_details", event_id=event_id))
 
     # Determine status
     if len(active_regs) < max_cap:
@@ -1165,7 +1398,7 @@ def admin_change_password():
 @admin_required
 def admin_profile():
     db = get_db()
-    admin = find_doc_by_email(db["admins"], session["admin_email"])
+    admin = g.get("current_admin") or find_doc_by_email(db["admins"], session["admin_email"])
     had_phone = bool((admin.get("phone") or "").strip())
 
     if request.method == "POST":
@@ -2016,8 +2249,10 @@ def resolve_member_targets(db, raw_targets):
     if not normalized:
         return [], []
 
+    projection = {"_id": 1, "name": 1, "email": 1, "is_wa_member": 1}
+
     if normalized == "@all-members":
-        return list(db["members"].find().sort("name", 1)), []
+        return list(db["members"].find({}, projection).sort("name", 1)), []
 
     tokens = [
         token.strip()
@@ -2026,9 +2261,9 @@ def resolve_member_targets(db, raw_targets):
     ]
 
     if "@all-members" in tokens:
-        return list(db["members"].find().sort("name", 1)), []
+        return list(db["members"].find({}, projection).sort("name", 1)), []
 
-    members = list(db["members"].find({"email": {"$in": tokens}}))
+    members = list(db["members"].find({"email": {"$in": tokens}}, projection))
     found_emails = {member["email"] for member in members}
     missing = [email for email in tokens if email not in found_emails]
     return members, missing
@@ -2238,6 +2473,7 @@ def admin_events():
             "max_capacity": max_capacity,
             "waitlist_capacity": waitlist_capacity,
             "banner_data": banner_data,
+            "has_banner": bool(banner_data),
             "status": "pending_approval",  # Needs approval from another admin
             "hosted_by": session["admin_email"],
             "created_at": datetime.now(timezone.utc),
@@ -2255,7 +2491,11 @@ def admin_events():
         flash("Event proposed and awaiting approval.", "success")
         return redirect(url_for("admin_events"))
 
-    events = list(db["events"].find().sort("event_datetime", -1))
+    events = list(
+        db["events"]
+        .find({}, {"banner_data": 0, "banner": 0, "registrations": 0, "audit_log": 0})
+        .sort("event_datetime", -1)
+    )
     return render_template(
         "admin_events.html", events=events, admin_email=session["admin_email"]
     )
@@ -2264,14 +2504,23 @@ def admin_events():
 @app.route("/admin-portal/events/<event_id>/edit", methods=["GET", "POST"])
 @admin_required
 def edit_event(event_id):
-    from bson.objectid import ObjectId
+    event_oid = parse_object_id(event_id)
+    if not event_oid:
+        flash("Event not found.", "error")
+        return redirect(url_for("admin_events"))
 
     db = get_db()
-    event = db["events"].find_one({"_id": ObjectId(event_id)})
+    event = db["events"].find_one(
+        {"_id": event_oid},
+        {"banner_data": 0, "banner": 0, "registrations": 0, "audit_log": 0},
+    )
 
     if not event:
         flash("Event not found.", "error")
         return redirect(url_for("admin_events"))
+
+    if event.get("has_banner") or str(event["_id"]) in get_banner_event_ids(db, {"_id": event_oid}):
+        event["has_banner"] = True
 
     if request.method == "POST":
         update_data = {
@@ -2294,25 +2543,23 @@ def edit_event(event_id):
 
         banner_file = request.files.get("banner")
         if banner_file and banner_file.filename:
-            import base64
-
-            banner_data = "data:image/jpeg;base64," + base64.b64encode(
-                banner_file.read()
-            ).decode("utf-8")
+            banner_bytes = base64.b64encode(banner_file.read()).decode("utf-8")
+            banner_mime = banner_file.mimetype or "image/jpeg"
+            banner_data = f"data:{banner_mime};base64,{banner_bytes}"
+            update_data["banner_data"] = banner_data
             update_data["banner"] = banner_data
+            update_data["has_banner"] = True
 
         try:
-            from datetime import datetime
-
             dt_str = f"{update_data['date']} {update_data['time']}"
             update_data["event_datetime"] = datetime.strptime(dt_str, "%Y-%m-%d %H:%M")
             update_data["date_str"] = update_data["event_datetime"].strftime("%d %b %Y")
             update_data["time_str"] = update_data["event_datetime"].strftime("%I:%M %p")
-        except:
+        except Exception:
             pass
 
         db["events"].update_one(
-            {"_id": ObjectId(event_id)},
+            {"_id": event_oid},
             {
                 "$set": update_data,
                 "$push": {
@@ -2427,10 +2674,15 @@ def approve_delete_event(event_id):
 @app.route("/admin-portal/events/<event_id>/audit_log")
 @admin_required
 def event_audit_log(event_id):
-    from bson.objectid import ObjectId
+    event_oid = parse_object_id(event_id)
+    if not event_oid:
+        flash("Event not found.", "error")
+        return redirect(url_for("admin_events"))
 
     db = get_db()
-    event = db["events"].find_one({"_id": ObjectId(event_id)})
+    event = db["events"].find_one(
+        {"_id": event_oid}, {"title": 1, "status": 1, "audit_log": 1}
+    )
     if not event:
         flash("Event not found.", "error")
         return redirect(url_for("admin_events"))
@@ -2438,14 +2690,53 @@ def event_audit_log(event_id):
     return render_template("admin_event_audit.html", event=event)
 
 
+@app.route("/admin-portal/events/<event_id>/registrations/<reg_id>/screenshot")
+@admin_required
+@role_required("broadcasting_rights")
+def admin_registration_screenshot(event_id, reg_id):
+    event_oid = parse_object_id(event_id)
+    if not event_oid:
+        abort(404)
+
+    db = get_db()
+    event = db["events"].find_one(
+        {"_id": event_oid, "registrations.id": reg_id},
+        {"registrations.$": 1},
+    )
+    if not event or not event.get("registrations"):
+        abort(404)
+
+    reg = event["registrations"][0]
+    img_bytes, mimetype = decode_data_uri(reg.get("payment_screenshot"))
+    if not img_bytes:
+        abort(404)
+
+    return Response(
+        img_bytes,
+        mimetype=mimetype,
+        headers={"Cache-Control": "private, max-age=300"},
+    )
+
+
 @app.route("/admin-portal/events/<event_id>/registrations", methods=["GET", "POST"])
 @admin_required
 @role_required("broadcasting_rights")
 def admin_event_registrations(event_id):
-    from bson.objectid import ObjectId
+    event_oid = parse_object_id(event_id)
+    if not event_oid:
+        flash("Event not found.", "error")
+        return redirect(url_for("admin_events"))
 
     db = get_db()
-    event = db["events"].find_one({"_id": ObjectId(event_id)})
+    event = db["events"].find_one(
+        {"_id": event_oid},
+        {
+            "banner_data": 0,
+            "banner": 0,
+            "audit_log": 0,
+            "registrations.payment_screenshot": 0,
+        },
+    )
     if not event:
         flash("Event not found.", "error")
         return redirect(url_for("admin_events"))
@@ -2564,6 +2855,11 @@ def admin_event_registrations(event_id):
         return redirect(url_for("admin_event_registrations", event_id=event_id))
 
     registrations = event.get("registrations", [])
+    screenshot_ids = get_event_screenshot_reg_ids(db, event_oid)
+    for reg in registrations:
+        reg["has_screenshot"] = bool(
+            reg.get("has_payment_screenshot") or reg.get("id") in screenshot_ids
+        )
     return render_template(
         "admin_event_registrations.html", event=event, registrations=registrations
     )
@@ -2575,15 +2871,31 @@ def admin_event_registrations(event_id):
 def export_event_csv(event_id):
     import csv
     from io import StringIO
-    from flask import Response
-    from bson.objectid import ObjectId
+
+    event_oid = parse_object_id(event_id)
+    if not event_oid:
+        flash("Event not found.", "error")
+        return redirect(url_for("admin_events"))
 
     db = get_db()
-    event = db["events"].find_one({"_id": ObjectId(event_id)})
+    event = db["events"].find_one(
+        {"_id": event_oid},
+        {
+            "is_paid": 1,
+            "registrations.id": 1,
+            "registrations.name": 1,
+            "registrations.email": 1,
+            "registrations.phone": 1,
+            "registrations.status": 1,
+            "registrations.timestamp": 1,
+            "registrations.has_payment_screenshot": 1,
+        },
+    )
     if not event:
         flash("Event not found.", "error")
         return redirect(url_for("admin_events"))
 
+    screenshot_ids = get_event_screenshot_reg_ids(db, event_oid)
     si = StringIO()
     cw = csv.writer(si)
 
@@ -2602,7 +2914,11 @@ def export_event_csv(event_id):
 
     registrations = event.get("registrations", [])
     for reg in registrations:
-        has_screenshot = "Yes" if reg.get("payment_screenshot") else "No"
+        has_screenshot = (
+            "Yes"
+            if (reg.get("has_payment_screenshot") or reg.get("id") in screenshot_ids)
+            else "No"
+        )
         ts = reg.get("timestamp")
         ts_str = ts.strftime("%Y-%m-%d %H:%M:%S") if ts else "N/A"
 
@@ -2728,17 +3044,45 @@ def manage_admins():
 @admin_required
 def admin_stats():
     db = get_db()
-    # All admins can perhaps see stats, or we restrict it? Letting all admins see for now.
 
     # Sorting and basic filtering
     sort_order = int(request.args.get("sort", -1))
 
-    members = list(db["members"].find().sort("approved_at", sort_order))
+    members = list(
+        db["members"]
+        .find(
+            {},
+            {
+                "name": 1,
+                "email": 1,
+                "phone": 1,
+                "approved_at": 1,
+                "approved_by_name": 1,
+                "approved_by_email": 1,
+                "has_logged_in": 1,
+                "has_changed_password": 1,
+                "has_joined_whatsapp": 1,
+                "attended_events": 1,
+            },
+        )
+        .sort("approved_at", sort_order)
+    )
+
+    missing_emails = [
+        m.get("email", "")
+        for m in members
+        if (not m.get("approved_at") or not m.get("approved_by_name")) and m.get("email")
+    ]
+    app_by_email = {}
+    if missing_emails:
+        for app_doc in db["applications"].find(
+            {"email": {"$in": missing_emails}}, {"email": 1}
+        ):
+            app_by_email[app_doc["email"]] = app_doc
 
     for member in members:
         if not member.get("approved_at") or not member.get("approved_by_name"):
-            # Fall back to applications collection if available
-            app_doc = db["applications"].find_one({"email": member.get("email", "")})
+            app_doc = app_by_email.get(member.get("email", ""))
             if app_doc and "_id" in app_doc:
                 member["approved_at"] = (
                     member.get("approved_at") or app_doc["_id"].generation_time
