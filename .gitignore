@@ -15,3 +15,4 @@ db_setup.py
 setup_db.py
 reset_admin_password.py
 DML/
+revamp-assets/

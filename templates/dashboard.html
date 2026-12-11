@@ -1,147 +1,151 @@
 {% extends "base.html" %}
 {% block title %}Dashboard | Punjabi in Bengaluru{% endblock %}
 
-{% block extra_css %}
-<style>
-    .dashboard-container { max-width: 1000px; margin: 4rem auto; padding: 0 2rem; }
-    .dashboard-header { background: rgba(10,15,30,0.5); border: 1px solid var(--border); padding: 2rem; border-radius: 12px; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; }
-    .member-info h1 { font-family: 'Space Grotesk', sans-serif; font-size: 2rem; color: var(--gold); }
-    .member-info p { color: var(--text-muted); }
-    
-    .dashboard-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
-    .dashboard-card { background: rgba(10,15,30,0.5); border: 1px solid var(--border); padding: 2rem; border-radius: 12px; }
-    .dashboard-card h3 { color: var(--gold); font-family: 'Space Grotesk', sans-serif; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
-    
-    .stats-flex { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
-    .stat-box { text-align: center; background: rgba(200,168,75,0.05); padding: 1rem; border-radius: 8px; flex: 1; min-width: 100px; border: 1px solid rgba(200,168,75,0.1); }
-    .stat-box .value { font-size: 1.8rem; font-weight: 700; color: var(--white); display: block; }
-    .stat-box .label { font-size: 0.8rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; }
-
-    .event-calendar ul { list-style: none; }
-    .event-calendar li { padding: 1rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; }
-    .event-calendar li:last-child { border-bottom: none; }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="dashboard-container">
-    <div class="dashboard-header fade-up visible">
-        <div class="member-info">
-            <h1>Welcome back, {{ member.name }}!</h1>
-            <p>{{ member.email }} | {{ member.phone }}</p>
-            {% if member.username %}
-            <p style="margin-top: 0.5rem; font-size: 0.9rem;">
-                Public Profile: <a href="{{ app_domain }}{{ url_for('public_profile', username=member.username) }}" target="_blank" style="color: var(--gold); text-decoration: underline;">
-                    {{ app_domain }}{{ url_for('public_profile', username=member.username) }}
-                </a>
-            </p>
-            {% endif %}
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end;">
-            <span class="section-badge">Tier: {{ member.membership_tier }}</span>
-            <a href="{{ url_for('profile') }}" class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem; text-decoration: none; color: black;">My Profile</a>
+<section class="phero dark" aria-labelledby="dash-title">
+    <div class="lat" aria-hidden="true"></div>
+    <div class="wrap">
+        <div class="sec-head" style="margin-bottom: 0; align-items: flex-end;">
+            <div class="stack" style="gap: 12px;">
+                <div class="eyebrow"><span class="dia" aria-hidden="true"></span> Member portal · {{ member.membership_tier }} Tier</div>
+                <h1 id="dash-title" class="h1" style="margin: 0; font-size: clamp(38px, 5vw, 72px);">Welcome back, <em>{{ member.name }}</em></h1>
+                <p class="small sub">{{ member.email }} · {{ member.phone }}</p>
+                {% if member.username %}
+                <p class="small">
+                    Public profile:
+                    <a href="{{ app_domain }}{{ url_for('public_profile', username=member.username) }}" target="_blank" rel="noopener" class="link">{{ app_domain }}{{ url_for('public_profile', username=member.username) }}</a>
+                </p>
+                {% endif %}
+            </div>
+            <div class="cta-row">
+                <a href="{{ url_for('profile') }}" class="btn btn--gold">My profile →</a>
+                <a href="{{ url_for('logout') }}" class="btn btn--line-light">Log out</a>
+            </div>
         </div>
     </div>
+</section>
 
-    <div class="dashboard-grid fade-up visible">
-        <div class="dashboard-card">
-            <h3>Your Stats</h3>
-            <div class="stats-flex">
-                <div class="stat-box">
-                    <span class="value">{{ member.active_score }}</span>
-                    <span class="label">Active Score</span>
+<section class="sec light" aria-label="Member dashboard overview">
+    <div class="wrap">
+        <div class="portal-grid">
+            <aside class="stack">
+                <div class="panel panel--tile">
+                    <div class="panel-head">
+                        <h2 class="h4">Your stats</h2>
+                        <span class="badge badge--wine">{{ member.membership_tier }}</span>
+                    </div>
+                    <div class="stat-grid">
+                        <div class="stat-box">
+                            <span class="stat-val">{{ member.active_score }}</span>
+                            <span class="stat-lbl">Active score</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-val">{{ member.attended_events | length }}</span>
+                            <span class="stat-lbl">Events attended</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="stat-box">
-                    <span class="value">{{ member.attended_events | length }}</span>
-                    <span class="label">Events</span>
-                </div>
-            </div>
-            
-            <h3 style="margin-top: 2rem;">Quick Actions</h3>
-            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                <a href="{{ url_for('change_password') }}" class="btn-secondary" style="justify-content: center; padding: 10px;">Change Password</a>
-                <a href="{{ url_for('logout') }}" class="btn-secondary" style="justify-content: center; padding: 10px; border-color: rgba(239,68,68,0.5); color: #FCA5A5;">Log Out</a>
-            </div>
-        </div>
 
-        <div class="dashboard-card event-calendar">
-            <h3>Live Event Calendar</h3>
-            <p style="color:var(--text-muted); margin-bottom: 1rem;">Register for upcoming gatherings.</p>
-            <ul>
-                {% if live_events %}
-                    {% for event in live_events %}
-                    <li>
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2 class="h4">Quick actions</h2>
+                    </div>
+                    <div class="stack" style="gap: 12px;">
+                        <a href="{{ url_for('profile') }}" class="btn btn--midnight" style="width: 100%;">Edit profile</a>
+                        <a href="{{ url_for('change_password') }}" class="btn btn--line-dark" style="width: 100%;">Change password</a>
+                        <a href="{{ url_for('logout') }}" class="btn btn--danger-dark" style="width: 100%;">Log out</a>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="stack" style="gap: 40px;">
+                <div class="panel">
+                    <div class="panel-head">
                         <div>
-                            <strong style="color:var(--white);">{{ event.title }}</strong>
-                            <p style="color:var(--text-muted); font-size:0.9rem;">
-                                Date: {{ event.date_str }} | Time: {{ event.time_str }} | {{ event.location }}
-                            </p>
-                            {% if event.is_paid == 'yes' %}
-                                <span style="font-size:0.75rem; color:var(--gold); border: 1px solid var(--gold); padding: 2px 5px; border-radius: 4px;">Paid: {{ event.fees_details }}</span>
-                            {% else %}
-                                <span style="font-size:0.75rem; color: #4ade80; border: 1px solid #4ade80; padding: 2px 5px; border-radius: 4px;">Free</span>
-                            {% endif %}
-                            
-                            {% if event.user_registration %}
-                                <div style="margin-top:5px; font-size: 0.8rem;">
-                                    Status: 
-                                    {% if event.user_registration.status == 'approved' %}
-                                        <span style="color: #4ade80;">Approved</span>
-                                    {% elif event.user_registration.status == 'waitlisted' %}
-                                        <span style="color: #fbbf24;">Waitlisted</span>
-                                    {% elif event.user_registration.status == 'rejected' %}
-                                        <span style="color: #ef4444;">Rejected</span>
-                                    {% elif event.user_registration.status == 'cancelled' %}
-                                        <span style="color: #9ca3af;">Cancelled</span>
+                            <div class="eyebrow"><span class="dia" aria-hidden="true"></span> Upcoming</div>
+                            <h2 class="h3" style="margin-top: 6px;">Live event <em>calendar</em></h2>
+                        </div>
+                        <span class="mono sub">{{ live_events | length }} upcoming</span>
+                    </div>
+
+                    {% if live_events %}
+                    <div class="ledger-list">
+                        {% for event in live_events %}
+                        <div class="ledger-row">
+                            <div class="stack" style="gap: 8px; flex: 1; min-width: 220px;">
+                                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                                    <strong style="font-family: var(--serif); font-size: 26px; line-height: 1.1;">{{ event.title }}</strong>
+                                    {% if event.is_paid == 'yes' %}
+                                        <span class="badge badge--warn">Paid: {{ event.fees_details }}</span>
                                     {% else %}
-                                        <span style="color: #60a5fa;">Pending Review</span>
+                                        <span class="badge badge--ok">Free</span>
+                                    {% endif %}
+                                    {% if event.user_registration %}
+                                        {% if event.user_registration.status == 'approved' %}
+                                            <span class="badge badge--ok">Approved</span>
+                                        {% elif event.user_registration.status == 'waitlisted' %}
+                                            <span class="badge badge--warn">Waitlisted</span>
+                                        {% elif event.user_registration.status == 'rejected' %}
+                                            <span class="badge badge--err">Rejected</span>
+                                        {% elif event.user_registration.status == 'cancelled' %}
+                                            <span class="badge badge--stone">Cancelled</span>
+                                        {% else %}
+                                            <span class="badge badge--champagne">Pending review</span>
+                                        {% endif %}
                                     {% endif %}
                                 </div>
-                            {% endif %}
-                        </div>
-                        
-                        {% if not event.user_registration or event.user_registration.status == 'cancelled' or event.user_registration.status == 'rejected' %}
-                            <a href="{{ url_for('event_details', event_id=event._id) }}" class="btn-primary" style="padding: 8px 16px; font-size: 0.8rem; text-decoration: none;">View Details / Register</a>
-                        {% else %}
-                            <div style="display:flex; gap:10px;">
-                                <a href="{{ url_for('event_details', event_id=event._id) }}" class="btn-primary" style="padding: 8px 16px; font-size: 0.8rem; text-decoration: none;">View Details</a>
+                                <span class="mono sub">{{ event.date_str }} · {{ event.time_str }} · {{ event.location }}</span>
                             </div>
-                        {% endif %}
-                    </li>
-                    {% endfor %}
-                {% else %}
-                    <li><p style="color:var(--text-muted);">No live events available currently.</p></li>
-                {% endif %}
-            </ul>
 
-            <h3 style="margin-top: 2rem;">Past Events</h3>
-            <ul>
-                {% if past_events %}
-                    {% for event in past_events %}
-                    <li style="opacity: 0.7; align-items: flex-start;">
+                            <div>
+                                {% if not event.user_registration or event.user_registration.status in ['cancelled', 'rejected'] %}
+                                    <a href="{{ url_for('event_details', event_id=event._id) }}" class="btn btn--midnight btn--sm">View &amp; register →</a>
+                                {% else %}
+                                    <a href="{{ url_for('event_details', event_id=event._id) }}" class="btn btn--line-dark btn--sm">View details →</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="body sub">No live events available currently. Stay tuned.</p>
+                    {% endif %}
+                </div>
+
+                <div class="panel panel--tile">
+                    <div class="panel-head">
                         <div>
-                            <strong style="color:var(--white);">{{ event.title }}</strong>
-                            <p style="color:var(--text-muted); font-size:0.9rem; margin-top: 5px;">
-                                Date: {{ event.date_str }} | {{ event.location }}
-                            </p>
+                            <div class="eyebrow"><span class="dia" aria-hidden="true"></span> Archive</div>
+                            <h2 class="h3" style="margin-top: 6px;">Past <em>events</em></h2>
                         </div>
-                        <div style="text-align: right;">
-                            {% if event.user_registration and event.user_registration.checked_in %}
-                                <span style="font-size: 0.75rem; color: #10b981; border: 1px solid #10b981; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 5px;">✓ Attended</span><br>
-                            {% elif event.user_registration and event.user_registration.status == 'approved' %}
-                                <span style="font-size: 0.75rem; color: #ef4444; border: 1px solid #ef4444; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 5px;">Missed</span><br>
-                            {% endif %}
-                            <span style="font-size: 0.8rem; color: var(--text-muted);">Completed</span>
+                        <span class="mono sub">{{ past_events | length }} completed</span>
+                    </div>
+
+                    {% if past_events %}
+                    <div class="ledger-list">
+                        {% for event in past_events %}
+                        <div class="ledger-row">
+                            <div class="stack" style="gap: 6px; flex: 1; min-width: 220px;">
+                                <strong style="font-family: var(--serif); font-size: 24px; line-height: 1.1;">{{ event.title }}</strong>
+                                <span class="mono sub">{{ event.date_str }} · {{ event.location }}</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                {% if event.user_registration and event.user_registration.checked_in %}
+                                    <span class="badge badge--ok">✓ Attended</span>
+                                {% elif event.user_registration and event.user_registration.status == 'approved' %}
+                                    <span class="badge badge--err">Missed</span>
+                                {% endif %}
+                                <span class="badge badge--stone">Completed</span>
+                            </div>
                         </div>
-                    </li>
-                    {% endfor %}
-                {% else %}
-                    <li><p style="color:var(--text-muted);">No past events.</p></li>
-                {% endif %}
-            </ul>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="body sub">No past events yet.</p>
+                    {% endif %}
+                </div>
+            </div>
         </div>
     </div>
-</div>
-
-
+</section>
 {% endblock %}

@@ -21,7 +21,7 @@ from datetime import datetime, timezone, timedelta
 from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import Flask, render_template, request, redirect, url_for, flash, session, g, Response, has_request_context
 from pymongo import MongoClient
 from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
@@ -58,12 +58,43 @@ def inject_domain():
 
 # ── MongoDB Atlas ────────────────────────────────────────────────────────────
 MONGO_URI = os.environ.get("MONGO_URI", "")
+_mongo_client = None
+_indexes_ready = False
 
 
 def get_db():
-    """Return the MembershipApplications database (lazy connection)."""
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
-    return client["MembershipApplications"]
+    """Return the MembershipApplications database using a pooled singleton MongoClient."""
+    global _mongo_client, _indexes_ready
+    if has_request_context() and getattr(g, "_pib_db", None) is not None:
+        return g._pib_db
+
+    if _mongo_client is None:
+        client_kwargs = {
+            "serverSelectionTimeoutMS": 5000,
+            "connectTimeoutMS": 5000,
+            "maxPoolSize": 20,
+        }
+        try:
+            import certifi
+
+            client_kwargs["tlsCAFile"] = certifi.where()
+        except ImportError:
+            if os.path.exists("/etc/ssl/cert.pem"):
+                client_kwargs["tlsCAFile"] = "/etc/ssl/cert.pem"
+        _mongo_client = MongoClient(MONGO_URI, **client_kwargs)
+
+    db = _mongo_client["MembershipApplications"]
+    if not _indexes_ready:
+        _indexes_ready = True
+        try:
+            db["events"].create_index([("status", 1), ("event_datetime", 1)])
+            db["applications"].create_index([("status", 1), ("submitted_at", -1)])
+        except PyMongoError:
+            pass
+
+    if has_request_context():
+        g._pib_db = db
+    return db
 
 
 TEAM_MEMBERS = [
@@ -185,7 +216,15 @@ def find_account_by_phone(db, phone_input, is_admin=False):
     if not canonical_phone_digits(phone_input):
         return None
     collection_name = "admins" if is_admin else "members"
-    for doc in db[collection_name].find():
+    projection = {
+        "_id": 1,
+        "name": 1,
+        "email": 1,
+        "phone": 1,
+        "account_status": 1,
+        "paused_until": 1,
+    }
+    for doc in db[collection_name].find({}, projection):
         doc_phone = get_account_phone(db, doc, is_admin=is_admin)
         if phones_match(doc_phone, phone_input):
             return doc
@@ -364,9 +403,83 @@ def role_required(role_name):
     return decorator
 
 
+EVENT_PILLAR_LABELS = {
+    "fun": "Fun",
+    "knowledge": "Knowledge",
+    "networking": "Networking",
+    "seva": "Seva",
+}
+
+
+def infer_event_pillar(event):
+    explicit = (event.get("pillar") or "").strip().lower()
+    if explicit in EVENT_PILLAR_LABELS:
+        return explicit, EVENT_PILLAR_LABELS[explicit]
+
+    title_lower = (event.get("title") or "").lower()
+    if any(k in title_lower for k in ("chabeel", "seva", "langar")):
+        return "seva", "Seva"
+    if any(k in title_lower for k in ("talk", "session", "workshop", "founder", "knowledge")):
+        return "knowledge", "Knowledge"
+    if any(k in title_lower for k in ("connect", "dink", "smash", "network", "mixer")):
+        return "networking", "Networking"
+    return "fun", "Fun"
+
+
+def enrich_event_summary(event):
+    if event.get("event_datetime"):
+        event["date_str"] = event["event_datetime"].strftime("%d %b %Y")
+        event["time_str"] = event["event_datetime"].strftime("%I:%M %p")
+    else:
+        event["date_str"] = event.get("date", "TBD")
+        event["time_str"] = event.get("time", "TBD")
+
+    if event.get("is_paid") is True:
+        event["is_paid"] = "yes"
+    elif event.get("is_paid") is False:
+        event["is_paid"] = "no"
+
+    pillar_slug, pillar_label = infer_event_pillar(event)
+    event["pillar"] = pillar_slug
+    event["pillar_label"] = pillar_label
+
+    if event.get("banner_data") and not event.get("banner"):
+        event["banner"] = event["banner_data"]
+    return event
+
+
 @app.route("/")
 def home():
-    return render_template("home.html")
+    recent_events = []
+    upcoming_notice = True
+    try:
+        db = get_db()
+        now = datetime.now()
+        events = list(
+            db["events"]
+            .find(
+                {"status": "approved"},
+                {"registrations": 0, "audit_log": 0, "banner_data": 0, "banner": 0},
+            )
+            .sort("event_datetime", -1)
+        )
+        public_list = [enrich_event_summary(ev) for ev in events if event_is_public(ev)]
+        upcoming = [
+            ev
+            for ev in public_list
+            if ev.get("event_datetime") and ev["event_datetime"].replace(tzinfo=None) >= now
+        ]
+        if upcoming:
+            upcoming.reverse()
+            upcoming_notice = False
+            recent_events = upcoming[:3]
+        else:
+            recent_events = public_list[:3]
+    except PyMongoError:
+        recent_events = []
+    return render_template(
+        "home.html", recent_events=recent_events, upcoming_notice=upcoming_notice
+    )
 
 
 @app.route("/about/")
@@ -379,11 +492,45 @@ def team():
     return render_template("team.html", team_members=TEAM_MEMBERS)
 
 
+@app.route("/events/<event_id>/banner")
+def event_banner(event_id):
+    try:
+        oid = ObjectId(event_id)
+    except Exception:
+        return Response(status=404)
+
+    db = get_db()
+    event = db["events"].find_one({"_id": oid}, {"banner_data": 1, "banner": 1})
+    raw_banner = (event or {}).get("banner_data") or (event or {}).get("banner")
+    if not raw_banner or not isinstance(raw_banner, str) or ";base64," not in raw_banner:
+        return Response(status=404)
+
+    header, b64_payload = raw_banner.split(";base64,", 1)
+    mime = header.replace("data:", "", 1).strip() or "image/jpeg"
+    try:
+        image_bytes = base64.b64decode(b64_payload)
+    except Exception:
+        return Response(status=404)
+
+    return Response(
+        image_bytes,
+        mimetype=mime,
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
 @app.route("/events/")
 def public_events():
     db = get_db()
     now = datetime.now()
-    events = list(db["events"].find({"status": "approved"}).sort("event_datetime", 1))
+    events = list(
+        db["events"]
+        .find(
+            {"status": "approved"},
+            {"registrations": 0, "audit_log": 0, "banner_data": 0, "banner": 0},
+        )
+        .sort("event_datetime", 1)
+    )
 
     public_live_events = []
     public_past_events = []
@@ -392,20 +539,7 @@ def public_events():
         if not event_is_public(event):
             continue
 
-        if event.get("event_datetime"):
-            event["date_str"] = event["event_datetime"].strftime("%d %b %Y")
-            event["time_str"] = event["event_datetime"].strftime("%I:%M %p")
-        else:
-            event["date_str"] = event.get("date", "TBD")
-            event["time_str"] = event.get("time", "TBD")
-
-        if event.get("is_paid") == True:
-            event["is_paid"] = "yes"
-        elif event.get("is_paid") == False:
-            event["is_paid"] = "no"
-
-        if "banner_data" in event and event["banner_data"]:
-            event["banner"] = event["banner_data"]
+        enrich_event_summary(event)
 
         if event.get("event_datetime") and event["event_datetime"].replace(tzinfo=None) >= now:
             public_live_events.append(event)
@@ -700,7 +834,17 @@ def dashboard():
 
     now = datetime.now()
     all_events = list(
-        db["events"].find({"status": "approved"}).sort("event_datetime", 1)
+        db["events"]
+        .find(
+            {"status": "approved"},
+            {
+                "audit_log": 0,
+                "banner_data": 0,
+                "banner": 0,
+                "registrations.payment_screenshot": 0,
+            },
+        )
+        .sort("event_datetime", 1)
     )
 
     live_events = []
@@ -719,20 +863,7 @@ def dashboard():
         )
         event["spots_left"] = spots_left
 
-        if event.get("event_datetime"):
-            event["date_str"] = event["event_datetime"].strftime("%d %b %Y")
-            event["time_str"] = event["event_datetime"].strftime("%I:%M %p")
-        else:
-            event["date_str"] = event.get("date", "TBD")
-            event["time_str"] = event.get("time", "TBD")
-
-        if event.get("is_paid") == True:
-            event["is_paid"] = "yes"
-        elif event.get("is_paid") == False:
-            event["is_paid"] = "no"
-
-        if "banner_data" in event and event["banner_data"]:
-            event["banner"] = event["banner_data"]
+        enrich_event_summary(event)
 
         if (
             event.get("event_datetime")
@@ -767,7 +898,10 @@ def event_details(event_id):
             session.clear()
             flash(access_issue, "error")
             return redirect(url_for("login"))
-    event = db["events"].find_one({"_id": ObjectId(event_id)})
+    event = db["events"].find_one(
+        {"_id": ObjectId(event_id)},
+        {"audit_log": 0, "registrations.payment_screenshot": 0},
+    )
 
     if not event or event.get("status") != "approved":
         flash("Event not found.", "error")
@@ -777,20 +911,10 @@ def event_details(event_id):
         flash("Please log in to view this event.", "error")
         return redirect(url_for("login"))
 
-    if event.get("event_datetime"):
-        event["date_str"] = event["event_datetime"].strftime("%d %b %Y")
-        event["time_str"] = event["event_datetime"].strftime("%I:%M %p")
-    else:
-        event["date_str"] = event.get("date", "TBD")
-        event["time_str"] = event.get("time", "TBD")
-
-    if event.get("is_paid") == True:
-        event["is_paid"] = "yes"
-    elif event.get("is_paid") == False:
-        event["is_paid"] = "no"
-
-    if "banner_data" in event and event["banner_data"]:
-        event["banner"] = event["banner_data"]
+    has_banner = bool(event.get("banner_data") or event.get("banner"))
+    enrich_event_summary(event)
+    if has_banner:
+        event["banner"] = url_for("event_banner", event_id=event_id)
 
     registration_open = not event_has_passed(event)
 
@@ -2188,6 +2312,9 @@ def admin_events():
         location = request.form.get("location", "").strip()
         description = request.form.get("description", "").strip()
         registration_link = request.form.get("registration_link", "").strip()
+        pillar = (request.form.get("pillar") or "fun").strip().lower()
+        if pillar not in EVENT_PILLAR_LABELS:
+            pillar = "fun"
         event_audience_selection = normalize_event_audiences(
             request.form.getlist("audiences")
         )
@@ -2230,6 +2357,7 @@ def admin_events():
             "location": location,
             "description": description,
             "registration_link": registration_link,
+            "pillar": pillar,
             "audiences": event_audience_selection,
             "is_paid": is_paid,
             "require_payment_screenshot": require_payment_screenshot,
@@ -2255,7 +2383,19 @@ def admin_events():
         flash("Event proposed and awaiting approval.", "success")
         return redirect(url_for("admin_events"))
 
-    events = list(db["events"].find().sort("event_datetime", -1))
+    events = list(
+        db["events"]
+        .find(
+            {},
+            {
+                "audit_log": 0,
+                "banner_data": 0,
+                "banner": 0,
+                "registrations.payment_screenshot": 0,
+            },
+        )
+        .sort("event_datetime", -1)
+    )
     return render_template(
         "admin_events.html", events=events, admin_email=session["admin_email"]
     )
@@ -2274,6 +2414,9 @@ def edit_event(event_id):
         return redirect(url_for("admin_events"))
 
     if request.method == "POST":
+        pillar = (request.form.get("pillar") or "").strip().lower()
+        if pillar not in EVENT_PILLAR_LABELS:
+            pillar, _ = infer_event_pillar(event)
         update_data = {
             "title": request.form.get("title"),
             "date": request.form.get("date"),
@@ -2281,6 +2424,7 @@ def edit_event(event_id):
             "location": request.form.get("location"),
             "registration_link": request.form.get("registration_link"),
             "description": request.form.get("description"),
+            "pillar": pillar,
             "max_capacity": int(request.form.get("max_capacity", 0)),
             "waitlist_capacity": int(request.form.get("waitlist_capacity", 0)),
             "audiences": normalize_event_audiences(request.form.getlist("audiences")),
@@ -2733,12 +2877,39 @@ def admin_stats():
     # Sorting and basic filtering
     sort_order = int(request.args.get("sort", -1))
 
-    members = list(db["members"].find().sort("approved_at", sort_order))
+    member_projection = {
+        "email": 1,
+        "name": 1,
+        "phone": 1,
+        "membership_tier": 1,
+        "approved_at": 1,
+        "approved_by_name": 1,
+        "approved_by_email": 1,
+        "attended_events": 1,
+        "has_logged_in": 1,
+        "has_changed_password": 1,
+        "has_joined_whatsapp": 1,
+        "is_first_login": 1,
+        "invite_expires_at": 1,
+        "account_status": 1,
+    }
+    members = list(db["members"].find({}, member_projection).sort("approved_at", sort_order))
+
+    missing_emails = [
+        m.get("email", "")
+        for m in members
+        if (not m.get("approved_at") or not m.get("approved_by_name")) and m.get("email")
+    ]
+    apps_by_email = {}
+    if missing_emails:
+        for app_doc in db["applications"].find(
+            {"email": {"$in": missing_emails}}, {"_id": 1, "email": 1}
+        ):
+            apps_by_email[app_doc["email"]] = app_doc
 
     for member in members:
         if not member.get("approved_at") or not member.get("approved_by_name"):
-            # Fall back to applications collection if available
-            app_doc = db["applications"].find_one({"email": member.get("email", "")})
+            app_doc = apps_by_email.get(member.get("email", ""))
             if app_doc and "_id" in app_doc:
                 member["approved_at"] = (
                     member.get("approved_at") or app_doc["_id"].generation_time

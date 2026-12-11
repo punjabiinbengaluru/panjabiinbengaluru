@@ -1,182 +1,188 @@
 {% extends "base.html" %}
 {% block title %}{{ event.title }} | Punjabi in Bengaluru{% endblock %}
 
-{% block extra_css %}
-<style>
-    .event-container { max-width: 800px; margin: 4rem auto; padding: 0 2rem; }
-    .event-banner { width: 100%; height: auto; max-height: 80vh; object-fit: contain; border-radius: 12px; margin-bottom: 2rem; border: 1px solid var(--border); background: #000; }
-    .event-header { margin-bottom: 2rem; }
-    .event-title { font-family: 'Space Grotesk', sans-serif; font-size: 2.5rem; color: var(--gold); margin-bottom: 0.5rem; }
-    .event-meta { color: var(--text-muted); font-size: 1.1rem; margin-bottom: 1rem; }
-    
-    .event-card { background: rgba(10,15,30,0.5); border: 1px solid var(--border); padding: 2rem; border-radius: 12px; margin-bottom: 2rem; }
-    .event-description { color: var(--white); line-height: 1.6; white-space: pre-line; margin-bottom: 2rem; }
-    
-    .status-box { padding: 1rem; border-radius: 8px; text-align: center; margin-top: 2rem; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); }
-    .status-approved { border-color: #4ade80; color: #4ade80; }
-    .status-pending { border-color: #60a5fa; color: #60a5fa; }
-    .status-waitlisted { border-color: #fbbf24; color: #fbbf24; }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="event-container fade-up visible">
-    <a href="{{ url_for('dashboard') if member else url_for('public_events') }}" style="color:var(--gold); text-decoration:none; display:inline-block; margin-bottom:1rem;">← Back</a>
-    
-    {% if event.banner %}
-    <img src="{{ event.banner }}" class="event-banner" alt="{{ event.title }}">
-    {% endif %}
-
-    <div class="event-header">
-        <h1 class="event-title">{{ event.title }}</h1>
-        <div class="event-meta">
-            <p>📅 {{ event.date_str }} at {{ event.time_str }}</p>
-            <p>📍 {{ event.location }}</p>
-            <p>🎫 For: {{ (event.audiences or ['bronze', 'silver', 'gold', 'diamond']) | map('capitalize') | list | join(', ') }}</p>
-            {% if event.is_paid == 'yes' %}
-            <p>💰 {{ event.fees_details }}</p>
-            {% else %}
-            <p>🎟️ Free Event</p>
-            {% endif %}
+<section class="phero dark" aria-labelledby="event-detail-title">
+    <div class="lat" aria-hidden="true"></div>
+    <div class="wrap">
+        <div class="stack" style="gap: 16px;">
+            <div>
+                <a href="{{ url_for('dashboard') if member else url_for('public_events') }}" class="link" style="color: var(--champagne);">← Back to {{ 'Dashboard' if member else 'Events' }}</a>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 8px;">
+                <span class="tag tag--{{ event.pillar or 'fun' }}">
+                    <span class="dia" aria-hidden="true"></span> {{ event.pillar_label or 'Event' }}
+                </span>
+                <span class="mono sub">{{ 'Paid: ' ~ event.fees_details if event.is_paid == 'yes' else 'Free event' }}</span>
+            </div>
+            <h1 id="event-detail-title" class="h1" style="margin: 0; font-size: clamp(38px, 5.5vw, 76px);">{{ event.title }}</h1>
+            <div class="metarow" style="margin-top: 16px;">
+                <span class="mono"><span class="dia" aria-hidden="true"></span> {{ event.date_str }} · {{ event.time_str }}</span>
+                <span class="mono"><span class="dia" aria-hidden="true"></span> {{ event.location }}</span>
+                <span class="mono"><span class="dia" aria-hidden="true"></span> For: {{ (event.audiences or ['bronze', 'silver', 'gold', 'diamond']) | map('capitalize') | list | join(', ') }}</span>
+            </div>
         </div>
     </div>
+</section>
 
-    <div class="event-card">
-        <h3>About this Event</h3>
-        <div class="event-description">{{ event.description }}</div>
-        
-        {% if event.registration_link %}
-            <div style="margin-top: 1.5rem; padding: 1rem; border: 1px solid var(--gold); border-radius: 8px; background: rgba(200,168,75,0.05);">
-                <h4 style="color:var(--gold); margin-bottom: 0.5rem;">🔗 External Registration Required</h4>
-                <p style="margin-bottom: 0.5rem; color:var(--white);">To get counted for this event, you <strong>MUST</strong> also register via the external link below:</p>
-                <a href="{{ event.registration_link }}" target="_blank" style="color:var(--gold); font-weight:bold; font-size:1.1rem; text-decoration:underline;">Click Here to Register Externally</a>
-                <p style="margin-top: 0.5rem; font-size:0.85rem; color:#ef4444;"><strong>Warning:</strong> If you do not register at the link above, your entry will be null and void even if approved here.</p>
-            </div>
+<section class="sec light" aria-label="Event details and registration">
+    <div class="wrap">
+        {% if event.banner %}
+        <img src="{{ event.banner }}" class="event-detail-banner" alt="{{ event.title }}" loading="lazy" />
         {% endif %}
 
-        {% if event.is_paid == 'yes' %}
-            <h4 style="color:var(--gold); margin-bottom: 0.5rem;">Payment Instructions</h4>
-            <div style="background: rgba(200,168,75,0.05); padding: 1rem; border-radius: 8px; border: 1px dashed var(--gold); margin-bottom: 2rem;">
-                {{ event.payment_details }}
-            </div>
-        {% endif %}
+        <div class="event-detail-grid">
+            <div class="stack" style="gap: 28px;">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2 class="h3">About this <em>event</em></h2>
+                    </div>
+                    <p class="body sub" style="white-space: pre-line; max-width: none;">{{ event.description }}</p>
+                </div>
 
-        {% if user_reg %}
-            <div class="status-box status-{{ user_reg.status }}" style="margin-bottom: 1.5rem;">
-                <h3 style="margin-bottom:0.5rem;">Your Registration Status</h3>
-                <p style="font-size:1.2rem; font-weight:bold; text-transform:uppercase;">{{ user_reg.status }}</p>
-                {% if user_reg.status == 'approved' %}
-                    <p style="font-size:0.9rem; margin-top:0.5rem; color:var(--white);">You are confirmed for this event!</p>
-                {% elif user_reg.status == 'pending' %}
-                    <p style="font-size:0.9rem; margin-top:0.5rem; color:var(--white);">Your payment/registration is being reviewed.</p>
-                {% elif user_reg.status == 'waitlisted' %}
-                    <p style="font-size:0.9rem; margin-top:0.5rem; color:var(--white);">The event is currently full. You will be notified if a spot opens up.</p>
-                {% elif user_reg.status == 'rejected' and user_reg.rejection_reason %}
-                    <p style="font-size:0.9rem; margin-top:0.5rem; color:#ef4444;">Reason: {{ user_reg.rejection_reason }}</p>
-                    <p style="font-size:0.8rem; margin-top:0.5rem; color:var(--text-muted);">You may try to register again below.</p>
-                {% elif user_reg.status == 'cancelled' %}
-                    <p style="font-size:0.8rem; margin-top:0.5rem; color:var(--text-muted);">You can re-register below if you'd like to attend.</p>
+                {% if event.registration_link %}
+                <div class="warn-box">
+                    <div class="eyebrow" style="margin-bottom: 8px;"><span class="dia" aria-hidden="true"></span> External registration required</div>
+                    <p class="body" style="margin-bottom: 10px;">To get counted for this event, you <strong>must</strong> also register via the external link below:</p>
+                    <p style="margin-bottom: 8px;"><a href="{{ event.registration_link }}" target="_blank" rel="noopener" class="link">Click here to register externally →</a></p>
+                    <p class="small" style="color: #9B2C2C;"><strong>Warning:</strong> If you do not register at the link above, your entry will be null and void even if approved here.</p>
+                </div>
+                {% endif %}
+
+                {% if event.is_paid == 'yes' and event.payment_details %}
+                <div class="panel panel--tile">
+                    <div class="panel-head">
+                        <h3 class="h4">Payment instructions</h3>
+                    </div>
+                    <p class="body sub" style="white-space: pre-line;">{{ event.payment_details }}</p>
+                </div>
                 {% endif %}
             </div>
-            
-            {% if user_reg.status in ['approved', 'pending'] %}
-                <form action="{{ url_for('cancel_registration', event_id=event._id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel your registration?');" style="margin-bottom: 2rem;">
-                    <button type="submit" class="btn-secondary" style="width:100%; justify-content:center; color:#ef4444; border-color:rgba(239,68,68,0.3);">Cancel Registration</button>
-                </form>
-            {% endif %}
-        {% endif %}
 
-        {% if member %}
-            {% if not registration_open %}
-                <div style="padding: 1rem; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: 8px; color: var(--text-muted);">
-                    Registration for this event is closed because the event has already passed.
-                </div>
-            {% elif not user_reg or user_reg.status in ['cancelled', 'rejected'] %}
-                <div style="margin-bottom: 1rem; padding: 1rem; background: rgba(200,168,75,0.06); border: 1px solid rgba(200,168,75,0.2); border-radius: 8px; color: var(--text-muted);">
-                    You are logged in as a member. You can also register from your dashboard.
-                </div>
-                <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data">
-                    <input type="hidden" name="is_member" value="yes">
-                    {% if event.registration_link %}
-                        <div style="margin-bottom: 1.5rem; background: rgba(200,168,75,0.05); padding: 1rem; border: 1px solid var(--border); border-radius: 6px;">
-                            <label style="display:flex; align-items:flex-start; cursor:pointer; gap: 0.75rem;">
-                                <input type="checkbox" name="external_link_consent" required style="margin-top: 0.25rem; transform: scale(1.2);">
-                                <span style="color:var(--white); font-size:0.9rem; line-height: 1.4;">
-                                    I confirm that I have also registered on the <a href="{{ event.registration_link }}" target="_blank" style="color:var(--gold); text-decoration: underline;">external link</a> provided above. I understand that my entry will be voided if I have not registered there, even if my application is approved.
-                                </span>
-                            </label>
-                        </div>
-                    {% endif %}
-
-                    {% if (event.is_paid == 'yes' or event.is_paid == True) and event.require_payment_screenshot == 'yes' %}
-                        <div style="margin-bottom: 1.5rem;">
-                            <label style="display:block; margin-bottom:0.5rem; color:var(--white);">Upload Payment Screenshot *</label>
-                            <input type="file" name="payment_screenshot" required accept="image/*" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:4px; background:transparent; color:white;">
-                        </div>
-                    {% endif %}
-                    <button type="submit" class="btn-primary" style="width:100%; justify-content:center; padding:15px; font-size:1.1rem;">Register Now</button>
-                </form>
-            {% endif %}
-        {% elif is_public_event %}
-            <div style="margin-bottom: 1rem; padding: 1rem; background: rgba(96,165,250,0.08); border: 1px solid rgba(96,165,250,0.25); border-radius: 8px; color: var(--text-muted);">
-                Public events are open to members and non-members. If you are a PIB member, please login and register from your dashboard for the smoothest experience.
-            </div>
-            {% if not registration_open %}
-                <div style="padding: 1rem; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: 8px; color: var(--text-muted);">
-                    Registration for this event is closed because the event has already passed.
-                </div>
-            {% else %}
-                <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data">
-                    <input type="hidden" name="is_member" value="no">
-                    {% if event.registration_link %}
-                        <div style="margin-bottom: 1.5rem; background: rgba(200,168,75,0.05); padding: 1rem; border: 1px solid var(--border); border-radius: 6px;">
-                            <label style="display:flex; align-items:flex-start; cursor:pointer; gap: 0.75rem;">
-                                <input type="checkbox" name="external_link_consent" required style="margin-top: 0.25rem; transform: scale(1.2);">
-                                <span style="color:var(--white); font-size:0.9rem; line-height: 1.4;">
-                                    I confirm that I have also registered on the <a href="{{ event.registration_link }}" target="_blank" style="color:var(--gold); text-decoration: underline;">external link</a> provided above, if required.
-                                </span>
-                            </label>
-                        </div>
-                    {% endif %}
-
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem;">
-                        <div>
-                            <label style="display:block; margin-bottom:0.5rem; color:var(--white);">Name *</label>
-                            <input type="text" name="name" required class="form-input" placeholder="Gurpreet Singh">
-                        </div>
-                        <div>
-                            <label style="display:block; margin-bottom:0.5rem; color:var(--white);">Email *</label>
-                            <input type="email" name="email" required class="form-input" placeholder="gurpreet@email.com">
-                        </div>
-                    </div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem;">
-                        <div>
-                            <label style="display:block; margin-bottom:0.5rem; color:var(--white);">Phone *</label>
-                            <input type="tel" name="phone" required class="form-input" placeholder="+91 98765 43210">
-                        </div>
-                        <div>
-                            <label style="display:block; margin-bottom:0.5rem; color:var(--white);">Are you a PIB member?</label>
-                            <select name="is_member" class="form-select">
-                                <option value="no" selected>No, I am registering as a guest</option>
-                                <option value="yes">Yes, I will login and register from my dashboard</option>
-                            </select>
-                        </div>
+            <aside class="stack" style="gap: 24px;">
+                {% if user_reg %}
+                <div class="panel panel--dark">
+                    <div class="panel-head">
+                        <h3 class="h4" style="color: var(--ivory);">Registration status</h3>
+                        {% if user_reg.status == 'approved' %}
+                            <span class="badge badge--ok">Approved</span>
+                        {% elif user_reg.status == 'waitlisted' %}
+                            <span class="badge badge--warn">Waitlisted</span>
+                        {% elif user_reg.status == 'rejected' %}
+                            <span class="badge badge--err">Rejected</span>
+                        {% elif user_reg.status == 'cancelled' %}
+                            <span class="badge badge--stone">Cancelled</span>
+                        {% else %}
+                            <span class="badge badge--champagne">Pending</span>
+                        {% endif %}
                     </div>
 
-                    {% if (event.is_paid == 'yes' or event.is_paid == True) and event.require_payment_screenshot == 'yes' %}
-                        <div style="margin-bottom: 1.5rem;">
-                            <label style="display:block; margin-bottom:0.5rem; color:var(--white);">Upload Payment Screenshot *</label>
-                            <input type="file" name="payment_screenshot" required accept="image/*" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:4px; background:transparent; color:white;">
-                        </div>
+                    {% if user_reg.status == 'approved' %}
+                        <p class="body sub">You are confirmed for this event.</p>
+                    {% elif user_reg.status == 'pending' %}
+                        <p class="body sub">Your payment and registration are currently being reviewed.</p>
+                    {% elif user_reg.status == 'waitlisted' %}
+                        <p class="body sub">The event is currently full. You will be notified if a spot opens up.</p>
+                    {% elif user_reg.status == 'rejected' and user_reg.rejection_reason %}
+                        <p class="body" style="color: var(--coral);">Reason: {{ user_reg.rejection_reason }}</p>
+                        <p class="small sub" style="margin-top: 8px;">You may try registering again below.</p>
+                    {% elif user_reg.status == 'cancelled' %}
+                        <p class="body sub">You cancelled this registration. You can re-register below if you'd like to attend.</p>
                     {% endif %}
-                    <button type="submit" class="btn-primary" style="width:100%; justify-content:center; padding:15px; font-size:1.1rem;">Register Now</button>
-                </form>
-                <p style="text-align:center; color:var(--text-muted); margin-top:1rem; font-size:0.9rem;">
-                    Spots remaining: {{ spots_left if spots_left > 0 else 0 }} / {{ event.max_capacity }}
-                    {% if spots_left <= 0 %}(Waitlist is open){% endif %}
-                </p>
-            {% endif %}
-        {% endif %}
+
+                    {% if user_reg.status in ['approved', 'pending'] %}
+                    <form action="{{ url_for('cancel_registration', event_id=event._id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel your registration?');" style="margin-top: 20px;">
+                        <button type="submit" class="btn btn--danger-light" style="width: 100%;">Cancel registration</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if member %}
+                    {% if not registration_open %}
+                    <div class="panel panel--tile">
+                        <p class="body sub">Registration for this event is closed because the event has already passed.</p>
+                    </div>
+                    {% elif not user_reg or user_reg.status in ['cancelled', 'rejected'] %}
+                    <div class="panel panel--tile">
+                        <div class="panel-head">
+                            <h3 class="h4">Register as member</h3>
+                        </div>
+                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="stack">
+                            <input type="hidden" name="is_member" value="yes" />
+                            {% if event.registration_link %}
+                            <label class="check">
+                                <input type="checkbox" name="external_link_consent" required />
+                                <span>I confirm that I have also registered on the <a href="{{ event.registration_link }}" target="_blank" rel="noopener" class="link">external link</a> provided. My entry will be voided otherwise.</span>
+                            </label>
+                            {% endif %}
+
+                            {% if (event.is_paid == 'yes' or event.is_paid == True) and event.require_payment_screenshot == 'yes' %}
+                            <div class="field">
+                                <label for="member-screenshot">Upload payment screenshot <span class="req" aria-hidden="true">*</span></label>
+                                <input id="member-screenshot" type="file" name="payment_screenshot" class="inp" required accept="image/*" />
+                            </div>
+                            {% endif %}
+
+                            <button type="submit" class="btn btn--midnight" style="width: 100%;">Register now →</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                {% elif is_public_event %}
+                    {% if not registration_open %}
+                    <div class="panel panel--tile">
+                        <p class="body sub">Registration for this event is closed because the event has already passed.</p>
+                    </div>
+                    {% else %}
+                    <div class="panel panel--tile">
+                        <div class="panel-head">
+                            <h3 class="h4">Event registration</h3>
+                            <span class="mono sub">{{ spots_left if spots_left > 0 else 0 }} / {{ event.max_capacity }} left{% if spots_left <= 0 %} (Waitlist){% endif %}</span>
+                        </div>
+                        <p class="small sub" style="margin-bottom: 18px;">Public events are open to members and guests. If you are a PIB member, sign in first to register from your dashboard.</p>
+
+                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="stack">
+                            {% if event.registration_link %}
+                            <label class="check">
+                                <input type="checkbox" name="external_link_consent" required />
+                                <span>I confirm that I have also registered on the <a href="{{ event.registration_link }}" target="_blank" rel="noopener" class="link">external link</a> provided, if required.</span>
+                            </label>
+                            {% endif %}
+
+                            <div class="field">
+                                <label for="guest-name">Name <span class="req" aria-hidden="true">*</span></label>
+                                <input id="guest-name" type="text" name="name" required class="inp" placeholder="Gurpreet Singh" />
+                            </div>
+                            <div class="field">
+                                <label for="guest-email">Email <span class="req" aria-hidden="true">*</span></label>
+                                <input id="guest-email" type="email" name="email" required class="inp" placeholder="gurpreet@email.com" />
+                            </div>
+                            <div class="field">
+                                <label for="guest-phone">Phone <span class="req" aria-hidden="true">*</span></label>
+                                <input id="guest-phone" type="tel" name="phone" required class="inp" placeholder="+91 98765 43210" />
+                            </div>
+                            <div class="field">
+                                <label for="guest-member">Are you a PIB member?</label>
+                                <select id="guest-member" name="is_member" class="inp">
+                                    <option value="no" selected>No, I am registering as a guest</option>
+                                    <option value="yes">Yes, I will login and register from my dashboard</option>
+                                </select>
+                            </div>
+
+                            {% if (event.is_paid == 'yes' or event.is_paid == True) and event.require_payment_screenshot == 'yes' %}
+                            <div class="field">
+                                <label for="guest-screenshot">Upload payment screenshot <span class="req" aria-hidden="true">*</span></label>
+                                <input id="guest-screenshot" type="file" name="payment_screenshot" class="inp" required accept="image/*" />
+                            </div>
+                            {% endif %}
+
+                            <button type="submit" class="btn btn--midnight" style="width: 100%;">Register now →</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                {% endif %}
+            </aside>
+        </div>
     </div>
-</div>
+</section>
 {% endblock %}

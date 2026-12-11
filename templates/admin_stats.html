@@ -1,116 +1,101 @@
 {% extends "base.html" %}
 {% block title %}Portal Stats | Admin Portal{% endblock %}
 
-{% block extra_css %}
-<style>
-    .admin-container { max-width: 1300px; margin: 4rem auto; padding: 0 2rem; }
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-    .back-link { color: var(--gold); text-decoration: none; font-size: 0.9rem; }
-    
-    table { width: 100%; border-collapse: collapse; background: rgba(10,15,30,0.5); border-radius: 8px; overflow: hidden; }
-    th, td { padding: 1.2rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
-    th { background: rgba(200,168,75,0.1); color: var(--gold); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
-    tr:last-child td { border-bottom: none; }
-    
-    .status-badge { padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
-    .status-yes { background: rgba(16,185,129,0.2); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); }
-    .status-no { background: rgba(239,68,68,0.2); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.4); }
-
-    .profile-info { display: flex; flex-direction: column; gap: 4px; }
-    .profile-info strong { color: var(--white); font-size: 0.95rem; }
-    .profile-info span { color: var(--text-muted); }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="admin-container fade-up visible">
-    <div class="page-header">
-        <h2 class="section-title" style="font-size: 2rem;">Portal <span>Stats</span></h2>
-        <a href="{{ url_for('admin_dashboard') }}" class="back-link">← Back to Dashboard</a>
+<section class="phero dark" aria-labelledby="admin-stats-title">
+    <div class="lat" aria-hidden="true"></div>
+    <div class="wrap">
+        <div class="sec-head" style="margin-bottom: 0; align-items: flex-end;">
+            <div class="stack" style="gap: 10px;">
+                <div class="eyebrow"><span class="dia" aria-hidden="true"></span> Admin portal</div>
+                <h1 id="admin-stats-title" class="h1" style="margin: 0; font-size: clamp(38px, 5vw, 72px);">Portal <em>stats</em></h1>
+            </div>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn--line-light">← Back to Dashboard</a>
+        </div>
     </div>
+</section>
 
-    {% if members %}
-    <div style="margin-bottom: 1rem; text-align: right;">
-        <form method="GET">
-            <select name="sort" onchange="this.form.submit()" style="background: rgba(0,0,0,0.2); border: 1px solid var(--border); color: white; padding: 0.5rem; border-radius: 4px;">
-                <option value="-1" {% if sort == -1 %}selected{% endif %}>Most Recently Approved</option>
-                <option value="1" {% if sort == 1 %}selected{% endif %}>Oldest First</option>
-            </select>
-        </form>
-    </div>
+<section class="sec light" aria-label="Member approval and onboarding stats">
+    <div class="wrap">
+        {% if members %}
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+            <span class="mono sub">{{ members | length }} approved members</span>
+            <form method="GET">
+                <label for="stats-sort" class="sr-only" style="position:absolute;left:-9999px;">Sort members</label>
+                <select id="stats-sort" name="sort" onchange="this.form.submit()" class="inp" style="min-height: 44px; padding: 8px 14px; width: auto;">
+                    <option value="-1" {% if sort == -1 %}selected{% endif %}>Most Recently Approved</option>
+                    <option value="1" {% if sort == 1 %}selected{% endif %}>Oldest First</option>
+                </select>
+            </form>
+        </div>
 
-    <div style="overflow-x: auto;">
-        <table>
-            <thead>
-                <tr>
-                    <th>Member Details</th>
-                    <th>Approved By</th>
-                    <th>Date Approved</th>
-                    <th>Logged In</th>
-                    <th>Reset Password</th>
-                    <th>Joined WA</th>
-                    <th>Events Attended</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for member in members %}
-                <tr>
-                    <td>
-                        <div class="profile-info">
-                            <strong>{{ member.name }}</strong>
-                            <span>{{ member.email }}</span>
-                            <span>{{ member.phone }}</span>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="profile-info">
-                            <strong>{{ member.approved_by_name }}</strong>
-                            <span>{{ member.approved_by_email or '-' }}</span>
-                        </div>
-                    </td>
-                    <td style="color: var(--white);">
-                        {% if member.approved_at %}
-                            {{ member.approved_at.strftime('%Y-%m-%d %H:%M UTC') }}
-                        {% else %}
-                            Manual / Legacy
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if member.has_logged_in %}
-                            <span class="status-badge status-yes">Yes</span>
-                        {% else %}
-                            <span class="status-badge status-no">No</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if member.has_changed_password %}
-                            <span class="status-badge status-yes">Yes</span>
-                        {% else %}
-                            <span class="status-badge status-no">No</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if member.has_joined_whatsapp %}
-                            <span class="status-badge status-yes">Yes</span>
-                        {% else %}
-                            <span class="status-badge status-no">No / Link Unused</span>
-                        {% endif %}
-                    </td>
-                    <td style="text-align: center;">
-                        <span class="status-badge" style="background: rgba(200,168,75,0.2); color: var(--gold); border: 1px solid var(--gold);">
-                            {{ member.attended_events|length if member.attended_events else 0 }}
-                        </span>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-scroll">
+            <table class="pib-table">
+                <thead>
+                    <tr>
+                        <th>Member details</th>
+                        <th>Approved by</th>
+                        <th>Date approved</th>
+                        <th>Logged in</th>
+                        <th>Reset password</th>
+                        <th>Joined WA</th>
+                        <th>Events attended</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in members %}
+                    <tr>
+                        <td>
+                            <strong>{{ member.name }}</strong><br />
+                            <span class="small sub">{{ member.email }}</span><br />
+                            <span class="small sub">{{ member.phone }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ member.approved_by_name }}</strong><br />
+                            <span class="small sub">{{ member.approved_by_email or '-' }}</span>
+                        </td>
+                        <td>
+                            {% if member.approved_at %}
+                                <span class="mono">{{ member.approved_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+                            {% else %}
+                                Manual / Legacy
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if member.has_logged_in %}
+                                <span class="badge badge--ok">Yes</span>
+                            {% else %}
+                                <span class="badge badge--err">No</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if member.has_changed_password %}
+                                <span class="badge badge--ok">Yes</span>
+                            {% else %}
+                                <span class="badge badge--err">No</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if member.has_joined_whatsapp %}
+                                <span class="badge badge--ok">Yes</span>
+                            {% else %}
+                                <span class="badge badge--err">No / Unused</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge--wine">{{ member.attended_events | length if member.attended_events else 0 }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">
+            <p class="lead">No members have been approved yet.</p>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn--midnight">Back to Dashboard</a>
+        </div>
+        {% endif %}
     </div>
-    {% else %}
-    <div style="background: rgba(10,15,30,0.5); padding: 3rem; text-align: center; border: 1px solid var(--border); border-radius: 8px;">
-        <i class="fas fa-chart-bar" style="font-size: 3rem; color: var(--border); margin-bottom: 1rem;"></i>
-        <p style="color: var(--text-muted);">No members have been approved yet.</p>
-    </div>
-    {% endif %}
-</div>
+</section>
 {% endblock %}

@@ -1,34 +1,37 @@
 {% extends "base.html" %}
 {% block title %}Admin Login | Punjabi in Bengaluru{% endblock %}
 
-{% block extra_css %}
-<style>
-    .auth-container { max-width: 450px; margin: 4rem auto; padding: 2rem; background: rgba(10,15,30,0.8); border: 1px solid rgba(239,68,68,0.3); border-radius: 12px; text-align: center; } /* Add slight red tint to indicate dangerous area */
-    .form-group { margin-bottom: 1.5rem; text-align: left; }
-    .form-group label { display: block; margin-bottom: 0.5rem; color: var(--gold); font-size: 0.9rem; }
-    .form-group input { width: 100%; padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: var(--white); outline: none; transition: border-color 0.3s; }
-    .form-group input:focus { border-color: var(--gold); }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="auth-container fade-up visible">
-    <h2 class="section-title" style="font-size: 2.2rem; margin-bottom: 0.5rem; color: #FCA5A5;">Admin <span>Portal</span></h2>
-    <p style="color: var(--text-muted); margin-bottom: 2rem;">Restricted Access: Authorized Personnel Only.</p>
-    
-    <form method="POST">
-        <div class="form-group">
-            <label>Admin Email</label>
-            <input type="email" name="email" required placeholder="admin@domain.com">
-        </div>
-        <div class="form-group">
-            <label>Password</label>
-            <input type="password" name="password" required placeholder="Enter password">
-        </div>
-        <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem; background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%); color: white; border:none; box-shadow:0 4px 20px rgba(239,68,68,0.3);">Access Portal <i class="fas fa-lock"></i></button>
-    </form>
-    <div style="margin-top: 1.25rem; font-size: 0.9rem;">
-        <a href="{{ url_for('admin_forgot_password') }}" style="color: #FCA5A5; text-decoration: none;">Forgot Admin Password?</a>
+<section class="login" aria-labelledby="admin-login-title">
+    <div class="login-l wine">
+        <div class="lat" aria-hidden="true"></div>
+        <img src="{{ url_for('static', filename='images/pib-seal.svg') }}" width="240" height="240" alt="Punjabi in Bengaluru Seal" />
+        <h2 class="h2">Admin <em>Control Center</em>.</h2>
+        <p class="body sub">Restricted access for authorised Punjabi in Bengaluru administrators only.</p>
     </div>
-</div>
+
+    <div class="login-r light">
+        <div class="login-form">
+            <div class="eyebrow"><span class="dia" aria-hidden="true"></span> Restricted Portal</div>
+            <h1 id="admin-login-title" class="h2">Admin <em>portal</em></h1>
+            <p class="body sub">Sign in with your administrator credentials.</p>
+
+            <form method="POST" class="stack">
+                <div class="field">
+                    <label for="admin-email">Admin email</label>
+                    <input id="admin-email" type="email" name="email" class="inp" required placeholder="admin@domain.com" />
+                </div>
+                <div class="field">
+                    <label for="admin-password">Password</label>
+                    <input id="admin-password" type="password" name="password" class="inp" required placeholder="Enter password" />
+                </div>
+                <button type="submit" class="btn btn--wine" style="width: 100%;">Access portal →</button>
+            </form>
+
+            <div style="padding-top: 8px; border-top: 1px solid var(--line-ivory);">
+                <a href="{{ url_for('admin_forgot_password') }}" class="link">Forgot admin password?</a>
+            </div>
+        </div>
+    </div>
+</section>
 {% endblock %}
