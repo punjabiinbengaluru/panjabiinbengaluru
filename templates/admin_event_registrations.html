@@ -91,7 +91,7 @@
             </div>
         </div>
 
-        <div class="tbl-wrap tbl-wrap--cards tbl-wrap--scroll">
+        <div class="tbl-wrap tbl-wrap--cards tbl-wrap--scroll" data-preserve-scroll="event-regs">
             <table class="tbl tbl--cards" id="registrationsTable">
                 <thead>
                     <tr>
@@ -104,7 +104,7 @@
                 </thead>
                 <tbody>
                     {% for reg in registrations %}
-                    <tr data-reg-id="{{ reg.id }}" data-status="{{ reg.status }}" data-checked-in="{{ 'yes' if reg.checked_in else 'no' }}">
+                    <tr data-reg-id="{{ reg.id }}" data-entry-id="{{ reg.id }}" data-status="{{ reg.status }}" data-checked-in="{{ 'yes' if reg.checked_in else 'no' }}">
                         <td data-label="Attendee">
                             <strong>{{ reg.name }}</strong>
                             <div class="small sub">{{ reg.email }}</div>

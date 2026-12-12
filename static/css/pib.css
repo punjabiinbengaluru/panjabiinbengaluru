@@ -489,6 +489,12 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   -webkit-overflow-scrolling: touch;
   padding-right: 4px;
 }
+.is-next-focus {
+  outline: 2px solid var(--champagne);
+  outline-offset: -2px;
+  background-color: rgba(200, 173, 127, 0.14) !important;
+  transition: background-color 0.6s ease;
+}
 .collapse-trigger {
   width: 100%;
   display: flex;
