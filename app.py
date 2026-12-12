@@ -723,11 +723,15 @@ def join():
         wa_number = request.form.get("wa_number", "").strip() if is_wa_member else ""
 
         required = [
-            name, age, email, phone, profession, company, area, source, reason, 
-            profile_overview, linkedin_url, career_aspiration, skills
+            name, age, email, phone, profession, company, area, source, reason,
+            profile_overview, career_aspiration, skills
         ]
         if not all(required):
-            flash("Please fill in all mandatory fields including Company, LinkedIn, Profile Overview, Career Aspirations, and Skills.", "error")
+            flash("Please fill in all mandatory fields including Company, Profile Overview, Career Aspirations, and Skills.", "error")
+            return redirect(url_for("join"))
+
+        if not any([linkedin_url, instagram_url, facebook_url, twitter_url]):
+            flash("Please provide at least one social media link (LinkedIn, Instagram, Facebook, or Twitter / X).", "error")
             return redirect(url_for("join"))
 
         if len([s for s in skills.split(",") if s.strip()]) > 5:

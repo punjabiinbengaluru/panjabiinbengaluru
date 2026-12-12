@@ -196,10 +196,11 @@
 
                 <fieldset class="fgroup">
                     <legend><h3>04 &middot; Social Links</h3></legend>
+                    <p class="hint" style="margin-bottom: 18px;">Provide at least one of LinkedIn, Instagram, Facebook, or Twitter / X <span class="req">*</span> (one or more is fine).</p>
                     <div class="fgrid">
                         <div class="field">
-                            <label for="j_li">LinkedIn URL <span class="req">*</span></label>
-                            <input id="j_li" type="url" name="linkedin_url" class="inp" placeholder="https://linkedin.com/in/username" required />
+                            <label for="j_li">LinkedIn URL</label>
+                            <input id="j_li" type="url" name="linkedin_url" class="inp" placeholder="https://linkedin.com/in/username" />
                         </div>
                         <div class="field">
                             <label for="j_ig">Instagram URL</label>
@@ -226,6 +227,7 @@
                             <input id="j_other" type="url" name="other_link" class="inp" placeholder="https://yourwebsite.com" />
                         </div>
                     </div>
+                    <span id="social-error" class="err-msg" style="margin-top: 12px;">Please provide at least one social media link: LinkedIn, Instagram, Facebook, or Twitter / X.</span>
                 </fieldset>
 
                 <fieldset class="fgroup">
@@ -271,12 +273,46 @@
     input.addEventListener('input', validate);
     input.addEventListener('blur', validate);
 
+    var socialIds = ['j_li', 'j_ig', 'j_fb', 'j_tw'];
+    var socialInputs = socialIds.map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    var socialError = document.getElementById('social-error');
+
+    function validateSocial(showError) {
+        var hasAnySocial = socialInputs.some(function (el) { return el.value.trim().length > 0; });
+        if (hasAnySocial) {
+            if (socialError) socialError.style.display = 'none';
+            socialInputs.forEach(function (el) { el.style.borderColor = ''; });
+            return true;
+        }
+        if (showError && socialError) {
+            socialError.style.display = 'block';
+            socialInputs.forEach(function (el) { el.style.borderColor = 'var(--wine)'; });
+        }
+        return false;
+    }
+
+    socialInputs.forEach(function (el) {
+        el.addEventListener('input', function () {
+            if (socialInputs.some(function (item) { return item.value.trim().length > 0; })) {
+                validateSocial(false);
+            }
+        });
+    });
+
     input.closest('form').addEventListener('submit', function (e) {
         if (!validate()) {
             e.preventDefault();
             error.style.display = 'block';
             input.focus();
             input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+        if (!validateSocial(true)) {
+            e.preventDefault();
+            if (socialInputs[0]) {
+                socialInputs[0].focus();
+                socialInputs[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
         }
     });
 
