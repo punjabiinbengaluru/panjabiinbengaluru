@@ -501,6 +501,25 @@ def event_member_labels(event):
     return labels or ["All Members"]
 
 
+def populate_event_display_fields(event):
+    """Populate date, time, date_str, time_str, and normalized is_paid on an event dict."""
+    event_dt = event.get("event_datetime")
+    if event_dt:
+        event["date"] = event.get("date") or event_dt.strftime("%Y-%m-%d")
+        event["time"] = event.get("time") or event_dt.strftime("%H:%M")
+        event["date_str"] = event_dt.strftime("%d %b %Y")
+        event["time_str"] = event_dt.strftime("%I:%M %p")
+    else:
+        event["date_str"] = event.get("date_str") or event.get("date") or "TBD"
+        event["time_str"] = event.get("time_str") or event.get("time") or "TBD"
+
+    if event.get("is_paid") is True:
+        event["is_paid"] = "yes"
+    elif event.get("is_paid") is False:
+        event["is_paid"] = "no"
+    return event
+
+
 # ── Auth Decorator ───────────────────────────────────────────────────────────
 def login_required(f):
     @wraps(f)
@@ -616,17 +635,7 @@ def get_public_event_lists(db):
         if not event_is_public(event):
             continue
 
-        if event.get("event_datetime"):
-            event["date_str"] = event["event_datetime"].strftime("%d %b %Y")
-            event["time_str"] = event["event_datetime"].strftime("%I:%M %p")
-        else:
-            event["date_str"] = event.get("date", "TBD")
-            event["time_str"] = event.get("time", "TBD")
-
-        if event.get("is_paid") is True:
-            event["is_paid"] = "yes"
-        elif event.get("is_paid") is False:
-            event["is_paid"] = "no"
+        populate_event_display_fields(event)
 
         if event.get("has_banner") or str(event["_id"]) in banner_ids:
             event["banner"] = url_for("event_banner", event_id=event["_id"])
@@ -1050,17 +1059,7 @@ def dashboard():
         )
         event["spots_left"] = spots_left
 
-        if event.get("event_datetime"):
-            event["date_str"] = event["event_datetime"].strftime("%d %b %Y")
-            event["time_str"] = event["event_datetime"].strftime("%I:%M %p")
-        else:
-            event["date_str"] = event.get("date", "TBD")
-            event["time_str"] = event.get("time", "TBD")
-
-        if event.get("is_paid") == True:
-            event["is_paid"] = "yes"
-        elif event.get("is_paid") == False:
-            event["is_paid"] = "no"
+        populate_event_display_fields(event)
 
         if event.get("has_banner") or str(event["_id"]) in banner_ids:
             event["banner"] = url_for("event_banner", event_id=event["_id"])
@@ -1121,17 +1120,7 @@ def event_details(event_id):
         flash("Please log in to view this event.", "error")
         return redirect(url_for("login"))
 
-    if event.get("event_datetime"):
-        event["date_str"] = event["event_datetime"].strftime("%d %b %Y")
-        event["time_str"] = event["event_datetime"].strftime("%I:%M %p")
-    else:
-        event["date_str"] = event.get("date", "TBD")
-        event["time_str"] = event.get("time", "TBD")
-
-    if event.get("is_paid") == True:
-        event["is_paid"] = "yes"
-    elif event.get("is_paid") == False:
-        event["is_paid"] = "no"
+    populate_event_display_fields(event)
 
     if event.get("has_banner") or str(event["_id"]) in get_banner_event_ids(db, {"_id": event_oid}):
         event["banner"] = url_for("event_banner", event_id=event["_id"])
@@ -2575,6 +2564,10 @@ def admin_events():
         event_doc = {
             "title": title,
             "event_datetime": event_datetime,  # Storing as proper datetime object
+            "date": date_input,
+            "time": time_input,
+            "date_str": event_datetime.strftime("%d %b %Y"),
+            "time_str": event_datetime.strftime("%I:%M %p"),
             "location": location,
             "description": description,
             "registration_link": registration_link,
@@ -2611,6 +2604,8 @@ def admin_events():
         .find({}, {"banner_data": 0, "banner": 0, "payment_qr_data": 0, "registrations": 0, "audit_log": 0})
         .sort("event_datetime", -1)
     )
+    for ev in events:
+        populate_event_display_fields(ev)
     return render_template(
         "admin_events.html", events=events, admin_email=session["admin_email"]
     )

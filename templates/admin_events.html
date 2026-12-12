@@ -132,7 +132,7 @@
                         <div class="ev-top">
                             <div class="stack" style="gap: 4px;">
                                 <h3 class="h4">{{ event.title }}</h3>
-                                <p class="mono" style="color: var(--text-2);">{{ event.date_str or event.date or 'TBD' }} &middot; {{ event.location }}</p>
+                                <p class="mono" style="color: var(--text-2);">{{ event.date_str or event.date or 'TBD' }}{% if event.time_str or event.time %} &middot; {{ event.time_str or event.time }}{% endif %} &middot; {{ event.location }}</p>
                                 <p class="small sub">Hosted by: {{ event.hosted_by }}</p>
                             </div>
                             <div class="stack" style="align-items: flex-end; gap: 6px;">

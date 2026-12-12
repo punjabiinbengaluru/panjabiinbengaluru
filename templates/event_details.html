@@ -37,7 +37,7 @@
                 </div>
             </div>
 
-            <div class="ev-panel" style="background: var(--ivory); color: var(--ink);">
+            <div class="ev-panel light">
                 {% if event.registration_link %}
                     <div class="notice-box" style="margin-bottom: 24px; border-color: var(--wine);">
                         <p class="eyebrow" style="margin-bottom: 8px;"><span class="dia" aria-hidden="true"></span> External Registration Required</p>
@@ -48,18 +48,18 @@
                 {% endif %}
 
                 {% if event.is_paid == 'yes' %}
-                    <div class="notice-box" style="margin-bottom: 24px; border-color: var(--champagne);">
+                    <div class="notice-box" style="margin-bottom: 24px;">
                         <p class="eyebrow" style="margin-bottom: 8px;"><span class="dia" aria-hidden="true"></span> Payment Instructions</p>
                         {% if event.payment_details %}
-                            <p class="body" style="white-space: pre-line;">{{ event.payment_details }}</p>
+                            <p class="body" style="white-space: pre-line; margin-bottom: 8px;">{{ event.payment_details }}</p>
                         {% endif %}
                         {% if event.fees_details %}
-                            <p class="mono" style="margin-top: 8px; color: var(--wine);">Fee: {{ event.fees_details }}</p>
+                            <p class="mono" style="color: var(--wine); font-weight: 500;">Fee: {{ event.fees_details }}</p>
                         {% endif %}
                         {% if event.payment_qr %}
                             <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-ivory);">
                                 <p class="mono" style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); margin-bottom: 10px;">Scan UPI QR to Pay</p>
-                                <img src="{{ event.payment_qr }}" alt="UPI Payment QR Code for {{ event.title }}" loading="lazy" style="display: block; width: 100%; max-width: 210px; height: auto; background: #fff; padding: 8px; border: 1px solid var(--line-ivory); border-radius: 10px;" />
+                                <img src="{{ event.payment_qr }}" alt="UPI Payment QR Code for {{ event.title }}" loading="lazy" style="display: block; width: 100%; max-width: 196px; height: auto; background: #fff; padding: 8px; border: 1px solid var(--line-ivory); border-radius: 10px;" />
                             </div>
                         {% endif %}
                     </div>
@@ -96,10 +96,12 @@
                             Registration for this event is closed because the event has already passed.
                         </div>
                     {% elif not user_reg or user_reg.status in ['cancelled', 'rejected'] %}
-                        <h3 class="h3" style="margin-bottom: 12px;">Reserve your spot</h3>
-                        <p class="small sub" style="margin-bottom: 20px;">Signed in as <strong>{{ member.name }}</strong> ({{ member.email }}).</p>
+                        <div class="reg-head">
+                            <h3 class="h3">Reserve your spot</h3>
+                            <p class="small sub">Signed in as <strong>{{ member.name }}</strong> ({{ member.email }}).</p>
+                        </div>
 
-                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="stack">
+                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="reg-form">
                             <input type="hidden" name="is_member" value="yes" />
                             {% if event.registration_link %}
                                 <label class="check">
@@ -110,22 +112,25 @@
 
                             {% if (event.is_paid == 'yes' or event.is_paid == True) and event.require_payment_screenshot == 'yes' %}
                                 <div class="field">
-                                    <label>Upload Payment Screenshot <span class="req">*</span></label>
-                                    <input type="file" name="payment_screenshot" required accept="image/*" class="inp" />
+                                    <label for="m_pay_ss">Upload Payment Screenshot <span class="req">*</span></label>
+                                    <input id="m_pay_ss" type="file" name="payment_screenshot" required accept="image/*" class="inp" />
                                 </div>
                             {% endif %}
                             <button type="submit" class="btn btn--midnight btn--full">Register Now</button>
                         </form>
                     {% endif %}
                 {% elif is_public_event %}
-                    <p class="small sub" style="margin-bottom: 18px;">Open to both members and guests. PIB members can <a href="{{ url_for('login') }}" class="link">sign in</a> for one-click registration.</p>
+                    <div class="reg-head">
+                        <h3 class="h3">Reserve your spot</h3>
+                        <p class="small sub">Open to both members and guests. PIB members can <a href="{{ url_for('login') }}" class="link">sign in</a> for one-click registration.</p>
+                    </div>
 
                     {% if not registration_open %}
                         <div class="notice-box" style="border-color: var(--stone);">
                             Registration for this event is closed because the event has already passed.
                         </div>
                     {% else %}
-                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="stack">
+                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="reg-form">
                             {% if event.registration_link %}
                                 <label class="check">
                                     <input type="checkbox" name="external_link_consent" required />
@@ -134,20 +139,20 @@
                             {% endif %}
 
                             <div class="field">
-                                <label>Full Name <span class="req">*</span></label>
-                                <input type="text" name="name" required class="inp" placeholder="Gurpreet Singh" />
+                                <label for="g_name">Full Name <span class="req">*</span></label>
+                                <input id="g_name" type="text" name="name" required autocomplete="name" class="inp" placeholder="Gurpreet Singh" />
                             </div>
                             <div class="field">
-                                <label>Email Address <span class="req">*</span></label>
-                                <input type="email" name="email" required class="inp" placeholder="gurpreet@email.com" />
+                                <label for="g_email">Email Address <span class="req">*</span></label>
+                                <input id="g_email" type="email" name="email" required autocomplete="email" class="inp" placeholder="gurpreet@email.com" />
                             </div>
                             <div class="field">
-                                <label>Phone Number <span class="req">*</span></label>
-                                <input type="tel" name="phone" required class="inp" placeholder="+91 98765 43210" />
+                                <label for="g_phone">Phone Number <span class="req">*</span></label>
+                                <input id="g_phone" type="tel" name="phone" required autocomplete="tel" inputmode="tel" class="inp" placeholder="+91 98765 43210" />
                             </div>
                             <div class="field">
-                                <label>Are you a PIB member?</label>
-                                <select name="is_member" class="inp">
+                                <label for="g_member">Are you a PIB member?</label>
+                                <select id="g_member" name="is_member" class="inp">
                                     <option value="no" selected>No, I am registering as a guest</option>
                                     <option value="yes">Yes, I will login and register from my dashboard</option>
                                 </select>
@@ -155,8 +160,8 @@
 
                             {% if (event.is_paid == 'yes' or event.is_paid == True) and event.require_payment_screenshot == 'yes' %}
                                 <div class="field">
-                                    <label>Upload Payment Screenshot <span class="req">*</span></label>
-                                    <input type="file" name="payment_screenshot" required accept="image/*" class="inp" />
+                                    <label for="g_pay_ss">Upload Payment Screenshot <span class="req">*</span></label>
+                                    <input id="g_pay_ss" type="file" name="payment_screenshot" required accept="image/*" class="inp" />
                                 </div>
                             {% endif %}
 
