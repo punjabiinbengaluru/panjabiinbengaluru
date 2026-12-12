@@ -70,7 +70,13 @@
                         <p class="eyebrow" style="margin-bottom: 8px;"><span class="dia" aria-hidden="true"></span> Your Registration Status</p>
                         <h3 class="h3" style="text-transform: capitalize; margin-bottom: 8px;">{{ user_reg.status }}</h3>
                         {% if user_reg.status == 'approved' %}
-                            <p class="small">You are confirmed for this gathering. See you there.</p>
+                            <p class="small">You are confirmed for this gathering. Present this QR pass at the entrance for check-in.</p>
+                            {% if user_reg.checkin_token %}
+                                <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-ivory);">
+                                    <img src="{{ url_for('event_registration_checkin_qr', event_id=event._id, reg_id=user_reg.id, token=user_reg.checkin_token) }}" alt="Check-In QR Pass for {{ event.title }}" width="188" height="188" style="display: block; margin: 0 0 10px; background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--line-ivory);" />
+                                    <p class="mono" style="color: var(--midnight);">Pass Code: <strong>{{ user_reg.checkin_token[:8].upper() }}</strong>{% if user_reg.checked_in %} &middot; Checked In{% endif %}</p>
+                                </div>
+                            {% endif %}
                         {% elif user_reg.status == 'pending' %}
                             <p class="small">Your registration is currently under review by the admin team.</p>
                         {% elif user_reg.status == 'waitlisted' %}
@@ -83,7 +89,7 @@
                         {% endif %}
                     </div>
 
-                    {% if user_reg.status in ['approved', 'pending'] %}
+                    {% if member and user_reg.status in ['approved', 'pending'] %}
                         <form action="{{ url_for('cancel_registration', event_id=event._id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel your registration?');" style="margin-bottom: 24px;">
                             <button type="submit" class="btn btn--danger btn--full">Cancel Registration</button>
                         </form>
@@ -119,7 +125,7 @@
                             <button type="submit" class="btn btn--midnight btn--full">Register Now</button>
                         </form>
                     {% endif %}
-                {% elif is_public_event %}
+                {% elif is_public_event and (not user_reg or user_reg.status in ['cancelled', 'rejected']) %}
                     <div class="reg-head">
                         <h3 class="h3">Reserve your spot</h3>
                         <p class="small sub">Open to both members and guests. PIB members can <a href="{{ url_for('login') }}" class="link">sign in</a> for one-click registration.</p>
@@ -130,42 +136,52 @@
                             Registration for this event is closed because the event has already passed.
                         </div>
                     {% else %}
-                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="reg-form">
+                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="reg-form" id="guestRegForm">
                             {% if event.registration_link %}
-                                <label class="check">
-                                    <input type="checkbox" name="external_link_consent" required />
+                                <label class="check" id="guestConsentField">
+                                    <input type="checkbox" name="external_link_consent" required data-reg-req="true" />
                                     <span class="small">I confirm that I have also registered on the <a href="{{ event.registration_link }}" target="_blank" rel="noopener" class="link">external link</a> above, if required.</span>
                                 </label>
                             {% endif %}
 
-                            <div class="field">
+                            <div class="field" id="guestNameField">
                                 <label for="g_name">Full Name <span class="req">*</span></label>
-                                <input id="g_name" type="text" name="name" required autocomplete="name" class="inp" placeholder="Gurpreet Singh" />
+                                <input id="g_name" type="text" name="name" required data-reg-req="true" autocomplete="name" class="inp" placeholder="Gurpreet Singh" />
                             </div>
-                            <div class="field">
+                            <div class="field" id="guestEmailField">
                                 <label for="g_email">Email Address <span class="req">*</span></label>
-                                <input id="g_email" type="email" name="email" required autocomplete="email" class="inp" placeholder="gurpreet@email.com" />
+                                <input id="g_email" type="email" name="email" required data-reg-req="true" autocomplete="email" class="inp" placeholder="gurpreet@email.com" />
                             </div>
-                            <div class="field">
+                            <div class="field" id="guestPhoneField">
                                 <label for="g_phone">Phone Number <span class="req">*</span></label>
-                                <input id="g_phone" type="tel" name="phone" required autocomplete="tel" inputmode="tel" class="inp" placeholder="+91 98765 43210" />
+                                <input id="g_phone" type="tel" name="phone" required data-reg-req="true" autocomplete="tel" inputmode="tel" class="inp" placeholder="+91 98765 43210" />
                             </div>
                             <div class="field">
                                 <label for="g_member">Are you a PIB member?</label>
                                 <select id="g_member" name="is_member" class="inp">
                                     <option value="no" selected>No, I am registering as a guest</option>
-                                    <option value="yes">Yes, I will login and register from my dashboard</option>
+                                    <option value="forgot_creds">Yes - Don't remember Creds</option>
+                                    <option value="yes">Yes - I will login and register from my account</option>
                                 </select>
                             </div>
 
+                            <div class="notice-box" id="forgotCredsBox" style="display: none;">
+                                <p class="small" style="margin: 0;">Enter your registered email address or phone number above and submit to receive a one-time temporary password on your email.</p>
+                            </div>
+
+                            <div class="notice-box" id="memberLoginBox" style="display: none;">
+                                <p class="small" style="margin: 0 0 12px;">Sign in to your PIB account to register with one click from your dashboard.</p>
+                                <a href="{{ url_for('login') }}" class="btn btn--midnight btn--full">Go to Member Login &rarr;</a>
+                            </div>
+
                             {% if (event.is_paid == 'yes' or event.is_paid == True) and event.require_payment_screenshot == 'yes' %}
-                                <div class="field">
+                                <div class="field" id="guestScreenshotField">
                                     <label for="g_pay_ss">Upload Payment Screenshot <span class="req">*</span></label>
-                                    <input id="g_pay_ss" type="file" name="payment_screenshot" required accept="image/*" class="inp" />
+                                    <input id="g_pay_ss" type="file" name="payment_screenshot" required data-reg-req="true" accept="image/*" class="inp" />
                                 </div>
                             {% endif %}
 
-                            <button type="submit" class="btn btn--midnight btn--full">Register Now</button>
+                            <button type="submit" id="guestSubmitBtn" class="btn btn--midnight btn--full">Register Now</button>
                         </form>
                         <p class="mono" style="margin-top: 16px; color: var(--text-2); text-align: center;">
                             Spots remaining: {{ spots_left if spots_left > 0 else 0 }} / {{ event.max_capacity }}
@@ -177,4 +193,65 @@
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var memberSelect = document.getElementById('g_member');
+    var form = document.getElementById('guestRegForm');
+    if (!memberSelect || !form) return;
+
+    var nameField = document.getElementById('guestNameField');
+    var emailField = document.getElementById('guestEmailField');
+    var phoneField = document.getElementById('guestPhoneField');
+    var ssField = document.getElementById('guestScreenshotField');
+    var consentField = document.getElementById('guestConsentField');
+    var forgotBox = document.getElementById('forgotCredsBox');
+    var loginBox = document.getElementById('memberLoginBox');
+    var submitBtn = document.getElementById('guestSubmitBtn');
+    var emailInput = document.getElementById('g_email');
+    var phoneInput = document.getElementById('g_phone');
+
+    function syncGuestMode() {
+        var mode = memberSelect.value;
+        var isForgot = mode === 'forgot_creds';
+        var isLogin = mode === 'yes';
+
+        if (nameField) nameField.style.display = (isForgot || isLogin) ? 'none' : 'flex';
+        if (ssField) ssField.style.display = (isForgot || isLogin) ? 'none' : 'flex';
+        if (consentField) consentField.style.display = (isForgot || isLogin) ? 'none' : 'flex';
+        if (emailField) emailField.style.display = isLogin ? 'none' : 'flex';
+        if (phoneField) phoneField.style.display = isLogin ? 'none' : 'flex';
+        if (forgotBox) forgotBox.style.display = isForgot ? 'block' : 'none';
+        if (loginBox) loginBox.style.display = isLogin ? 'block' : 'none';
+        if (submitBtn) {
+            submitBtn.style.display = isLogin ? 'none' : 'inline-flex';
+            submitBtn.textContent = isForgot ? 'Send Reset Password Email' : 'Register Now';
+        }
+
+        form.querySelectorAll('[data-reg-req="true"]').forEach(function (el) {
+            if (isForgot || isLogin) {
+                el.removeAttribute('required');
+            } else {
+                el.setAttribute('required', 'required');
+            }
+        });
+    }
+
+    memberSelect.addEventListener('change', syncGuestMode);
+    form.addEventListener('submit', function (e) {
+        if (memberSelect.value === 'forgot_creds') {
+            var hasEmail = emailInput && emailInput.value.trim().length > 0;
+            var hasPhone = phoneInput && phoneInput.value.trim().length > 0;
+            if (!hasEmail && !hasPhone) {
+                e.preventDefault();
+                alert('Please enter your registered email address or phone number.');
+                if (emailInput) emailInput.focus();
+            }
+        }
+    });
+    syncGuestMode();
+})();
+</script>
 {% endblock %}

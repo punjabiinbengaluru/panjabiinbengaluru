@@ -21,6 +21,38 @@
     }, 6000);
   }
 
+  var preloader = document.getElementById('pibPreloader');
+  var preloaderText = document.getElementById('pibPreloaderText');
+
+  function showPreloader(message) {
+    if (!preloader) return;
+    if (preloaderText) {
+      preloaderText.textContent = message || 'Processing\u2026';
+    }
+    preloader.hidden = false;
+    preloader.setAttribute('aria-hidden', 'false');
+  }
+
+  function hidePreloader() {
+    if (!preloader) return;
+    preloader.hidden = true;
+    preloader.setAttribute('aria-hidden', 'true');
+  }
+
+  window.PIBPreloader = { show: showPreloader, hide: hidePreloader };
+
+  document.addEventListener('submit', function (e) {
+    if (e.defaultPrevented) return;
+    var form = e.target;
+    if (!form || form.hasAttribute('data-no-preloader')) return;
+    if (form.getAttribute('target') === '_blank') return;
+    showPreloader(form.getAttribute('data-loading-text') || 'Processing\u2026');
+  });
+
+  window.addEventListener('pageshow', function () {
+    hidePreloader();
+  });
+
   document.querySelectorAll('[data-audience-group]').forEach(function (group) {
     var allBox = group.querySelector('input[value="all"]');
     var tierBoxes = group.querySelectorAll('input[data-tier="tier"]');
