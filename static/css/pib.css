@@ -630,7 +630,8 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   .hdr-nav { display: none; }
   .hdr-toggle { display: inline-flex; }
   .hero-grid, .split, .member, .reason, .formwrap, .contact, .login, .ev-detail-grid, .dash-grid, .ticket-grid { grid-template-columns: minmax(0, 1fr); }
-  .hero-grid { gap: 48px; }
+  .hero-grid { gap: 36px; }
+  .hero .arch-wrap { display: none; }
   .arch-wrap { margin-left: 0; max-width: 340px; }
   .formaside { position: static; }
   .arches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -640,31 +641,42 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   .fgrid--3 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
-  .wrap { padding-inline: 20px; }
-  .lat { opacity: 0.35; }
-  .hdr-in { height: 72px; gap: 12px; }
-  .hdr-logo { min-width: 180px; gap: 10px; }
-  .hdr-logo img { height: 34px; }
+  .wrap { padding-inline: 18px; }
+  .lat { opacity: 0.28; }
+  .hdr-in { height: 68px; gap: 12px; }
+  .hdr-logo { min-width: 0; gap: 10px; }
+  .hdr-logo img { height: 32px; }
   .hdr-wordmark { font-size: 11px; letter-spacing: 0.14em; }
   .hdr-end .btn { display: none; }
-  .hdr-menu { padding-inline: 20px; }
-  .sec { padding-block: 64px; }
-  .sec--tight { padding-block: 44px; }
-  .hero { padding-block: 52px 64px; }
-  .phero { padding-block: 48px 56px; }
-  .metarow { margin-top: 40px; }
+  .hdr-menu { padding-inline: 18px; }
+  .sec { padding-block: 44px; }
+  .sec--tight { padding-block: 32px; }
+  .hero { padding-block: 36px 44px; }
+  .hero .h1 { font-size: clamp(36px, 9.5vw, 48px); margin: 14px 0 18px; }
+  .hero .lead { font-size: 17px; }
+  .hero .cta-row { margin-top: 24px; }
+  .phero { padding-block: 36px 40px; }
+  .phero .h1 { font-size: clamp(34px, 9vw, 44px); margin: 14px 0 16px; }
+  .metarow { margin-top: 28px; padding-top: 18px; gap: 10px 20px; }
+  .band-in { gap: 10px 20px; padding-block: 16px; font-size: 11px; }
   .pillars, .evgrid, .team, .ftr-grid, .bgrid, .fgrid, .mod-grid, .check-grid { grid-template-columns: minmax(0, 1fr); }
-  .pillars { gap: 36px; margin-top: 44px; }
-  .ev { padding: 24px; }
-  .ev h3 { font-size: 30px; }
-  .empty { padding: 32px 24px; }
-  .reason h3 { font-size: 30px; }
-  .reason { gap: 12px; padding-block: 24px; }
+  .pillars { gap: 32px; margin-top: 32px; }
+  .ev { padding: 22px; }
+  .ev h3 { font-size: 28px; }
+  .empty { padding: 28px 20px; }
+  .panel { padding: 20px 16px; }
+  .portal-head { gap: 16px; padding-bottom: 20px; margin-bottom: 24px; }
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi-box { padding: 16px; }
+  .kpi-val { font-size: 32px; }
+  .tbl-wrap { -webkit-overflow-scrolling: touch; }
+  .reason h3 { font-size: 28px; }
+  .reason { gap: 12px; padding-block: 22px; }
   .benefits li { font-size: 16px; }
-  .ftr-grid { padding-block: 56px 36px; gap: 36px; }
-  .sec-head { margin-bottom: 36px; }
-  .faq summary { font-size: 22px; }
-  .login-l, .login-r { padding: 40px 20px; }
+  .ftr-grid { padding-block: 44px 28px; gap: 28px; }
+  .sec-head { margin-bottom: 28px; }
+  .faq summary { font-size: 20px; }
+  .login-l, .login-r { padding: 36px 18px; }
   .cta-row .btn { width: 100%; }
   .arches { grid-template-columns: minmax(0, 1fr); }
   .ticket { grid-template-columns: minmax(0, 1fr) 128px; min-height: 184px; border-radius: 14px; }
@@ -674,6 +686,13 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   .ev-detail-grid { gap: 28px; }
   .ev-panel { padding: 22px 18px; border-radius: 14px; }
   .ev-panel .notice-box { padding: 16px; margin-bottom: 20px; }
+}
+@media (max-width: 480px) {
+  .ticket { grid-template-columns: minmax(0, 1fr) 114px; min-height: 172px; }
+  .ticket-main { padding: 14px 12px; gap: 8px; }
+  .ticket-main h3 { font-size: 24px; }
+  .ticket-stub { padding: 8px; gap: 6px; }
+  .ticket-poster { min-height: 104px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn { transition: none; }

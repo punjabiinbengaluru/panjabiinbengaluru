@@ -2362,44 +2362,67 @@ def send_email_message(
         return False
 
 
+def _render_event_email_shell(eyebrow, heading, body_html, accent_color="#C8AD7F"):
+    """Wrap event email content in a responsive, table-based PIB card shell."""
+    import html as html_lib
+
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background: #F3EDE2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0D1120;">
+        <tr>
+            <td align="center" style="padding: 20px 12px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 560px; width: 100%; margin: 0 auto; background: #151B2F; color: #F3EDE2; border-radius: 14px; border-bottom: 4px solid {accent_color}; border-collapse: separate;">
+                    <tr>
+                        <td style="padding: 24px 20px;">
+                            <p style="margin: 0 0 8px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #C8AD7F;">Punjabi in Bengaluru &middot; {html_lib.escape(eyebrow)}</p>
+                            <h2 style="margin: 0 0 14px; font-weight: 400; font-size: 24px; line-height: 1.2; color: #F3EDE2;">{heading}</h2>
+                            {body_html}
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+    """
+
+
 def send_event_registration_received_email(reg, event):
     """Send confirmation email when an attendee submits an event registration."""
+    import html as html_lib
+
     recipient = (reg.get("email") or "").strip()
     if not recipient:
         return False
     event_url = build_public_url("event_details", event_id=str(event["_id"]))
-    title = event.get("title", "PIB Event")
-    date_str = event.get("date_str") or event.get("date") or "TBD"
-    time_str = event.get("time_str") or event.get("time") or ""
-    location = event.get("location", "Bengaluru")
+    title = html_lib.escape(event.get("title", "PIB Event"))
+    name = html_lib.escape(reg.get("name", "Guest"))
+    date_str = html_lib.escape(event.get("date_str") or event.get("date") or "TBD")
+    time_str = html_lib.escape(event.get("time_str") or event.get("time") or "")
+    location = html_lib.escape(event.get("location", "Bengaluru"))
     when_line = f"{date_str} &middot; {time_str}" if time_str else date_str
 
-    subject = f"Registration Received: {title} — Punjabi in Bengaluru"
-    html_body = f"""
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F3EDE2; padding: 28px; color: #0D1120;">
-        <div style="max-width: 560px; margin: 0 auto; background: #151B2F; color: #F3EDE2; padding: 28px; border-radius: 14px; border-bottom: 4px solid #C8AD7F;">
-            <p style="margin: 0 0 8px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #C8AD7F;">Punjabi in Bengaluru &middot; Registration Confirmation</p>
-            <h2 style="margin: 0 0 16px; font-weight: 400; font-size: 26px;">We've received your registration</h2>
-            <p style="margin: 0 0 16px; line-height: 1.6; color: rgba(243, 237, 226, 0.85);">
-                Hi {reg.get('name', 'Guest')},<br><br>
-                Thank you for registering for <strong>{title}</strong>. Your registration is currently <strong>Pending Verification</strong>.
-            </p>
-            <div style="background: #1E2640; padding: 16px; border-radius: 10px; margin-bottom: 18px; border: 1px solid rgba(200, 173, 127, 0.3);">
-                <p style="margin: 0 0 6px; font-size: 13px; color: #C8AD7F;"><strong>When:</strong> {when_line}</p>
-                <p style="margin: 0; font-size: 13px; color: #F3EDE2;"><strong>Where:</strong> {location}</p>
-            </div>
-            <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: rgba(243, 237, 226, 0.82);">
-                Once our team approves your registration, we will email your personal <strong>Entry Pass &amp; Check-In QR Code</strong>.
-            </p>
-            <a href="{event_url}" style="display: inline-block; padding: 11px 20px; background: #C8AD7F; color: #0D1120; font-weight: 600; text-decoration: none; border-radius: 8px;">View Event Details</a>
+    subject = f"Registration Received: {event.get('title', 'PIB Event')} — Punjabi in Bengaluru"
+    body_html = f"""
+        <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.6; color: rgba(243, 237, 226, 0.88);">
+            Hi {name},<br><br>
+            Thank you for registering for <strong>{title}</strong>. Your registration is currently <strong>Pending Verification</strong>.
+        </p>
+        <div style="background: #1E2640; padding: 14px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid rgba(200, 173, 127, 0.3);">
+            <p style="margin: 0 0 6px; font-size: 13px; color: #C8AD7F;"><strong>When:</strong> {when_line}</p>
+            <p style="margin: 0; font-size: 13px; color: #F3EDE2;"><strong>Where:</strong> {location}</p>
         </div>
-    </div>
+        <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: rgba(243, 237, 226, 0.84);">
+            Once our team approves your registration, we will email your personal <strong>Entry Pass &amp; Check-In QR Code</strong>.
+        </p>
+        <a href="{event_url}" style="display: inline-block; padding: 11px 20px; background: #C8AD7F; color: #0D1120; font-weight: 600; text-decoration: none; border-radius: 8px;">View Event Details</a>
     """
+    html_body = _render_event_email_shell("Registration Confirmation", "We've received your registration", body_html, "#C8AD7F")
     return send_email_message(recipient, subject, html_body, is_html=True)
 
 
 def send_event_registration_approved_email(reg, event):
     """Send approval confirmation email with inline and downloadable Check-In QR pass."""
+    import html as html_lib
+
     recipient = (reg.get("email") or "").strip()
     token = (reg.get("checkin_token") or "").strip()
     if not recipient or not token:
@@ -2408,37 +2431,37 @@ def send_event_registration_approved_email(reg, event):
     event_id_str = str(event["_id"])
     scan_url = build_public_url("admin_scan_checkin", event_id=event_id_str, token=token)
     event_url = build_public_url("event_details", event_id=event_id_str)
-    qr_bytes = generate_qr_png_bytes(scan_url)
-    pass_code = token[:8].upper()
-    title = event.get("title", "PIB Event")
-    date_str = event.get("date_str") or event.get("date") or "TBD"
-    time_str = event.get("time_str") or event.get("time") or ""
-    location = event.get("location", "Bengaluru")
+    qr_bytes = generate_qr_png_bytes(scan_url, box_size=8, border=2)
+    pass_code = html_lib.escape(token[:8].upper())
+    title = html_lib.escape(event.get("title", "PIB Event"))
+    name = html_lib.escape(reg.get("name", "Guest"))
+    date_str = html_lib.escape(event.get("date_str") or event.get("date") or "TBD")
+    time_str = html_lib.escape(event.get("time_str") or event.get("time") or "")
+    location = html_lib.escape(event.get("location", "Bengaluru"))
     when_line = f"{date_str} &middot; {time_str}" if time_str else date_str
 
-    subject = f"You're Approved! Entry Pass & Check-In QR for {title}"
-    html_body = f"""
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F3EDE2; padding: 28px; color: #0D1120;">
-        <div style="max-width: 560px; margin: 0 auto; background: #151B2F; color: #F3EDE2; padding: 28px; border-radius: 14px; border-bottom: 4px solid #8FAE9E;">
-            <p style="margin: 0 0 8px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #C8AD7F;">Punjabi in Bengaluru &middot; Approved Entry Pass</p>
-            <h2 style="margin: 0 0 12px; font-weight: 400; font-size: 26px;">See you at {title}!</h2>
-            <p style="margin: 0 0 18px; line-height: 1.6; color: rgba(243, 237, 226, 0.85);">
-                Hi {reg.get('name', 'Guest')},<br><br>
-                Your registration has been <strong>Approved</strong>. Present this QR code at the entrance for quick admin check-in.
-            </p>
-            <div style="background: #F3EDE2; color: #0D1120; padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 18px;">
-                <p style="margin: 0 0 10px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #5E1B2B; font-weight: 600;">Event Check-In QR Code</p>
-                <img src="cid:checkin_qr" alt="Event Check-In QR Pass" width="210" height="210" style="display: block; margin: 0 auto 12px; background: #fff; padding: 10px; border-radius: 10px; border: 1px solid rgba(21,27,47,0.18);" />
-                <p style="margin: 0; font-family: monospace; font-size: 13px; letter-spacing: 0.14em; color: #151B2F;">PASS CODE: <strong>{pass_code}</strong></p>
-            </div>
-            <div style="background: #1E2640; padding: 16px; border-radius: 10px; margin-bottom: 18px; border: 1px solid rgba(200, 173, 127, 0.3);">
-                <p style="margin: 0 0 6px; font-size: 13px; color: #C8AD7F;"><strong>When:</strong> {when_line}</p>
-                <p style="margin: 0; font-size: 13px; color: #F3EDE2;"><strong>Where:</strong> {location}</p>
-            </div>
-            <a href="{event_url}" style="display: inline-block; padding: 11px 20px; background: #C8AD7F; color: #0D1120; font-weight: 600; text-decoration: none; border-radius: 8px;">View Pass on Website</a>
+    subject = f"You're Approved! Entry Pass & Check-In QR for {event.get('title', 'PIB Event')}"
+    body_html = f"""
+        <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.6; color: rgba(243, 237, 226, 0.88);">
+            Hi {name},<br><br>
+            Your registration has been <strong>Approved</strong>. Present this QR code at the entrance for quick admin check-in.
+        </p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; background: #F3EDE2; color: #0D1120; border-radius: 12px; margin-bottom: 16px; border-collapse: separate;">
+            <tr>
+                <td align="center" style="padding: 18px 14px; text-align: center;">
+                    <p style="margin: 0 0 10px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #5E1B2B; font-weight: 600;">Event Check-In QR Code</p>
+                    <img src="cid:checkin_qr" alt="Event Check-In QR Pass" width="180" style="display: block; width: 180px; max-width: 100%; height: auto; margin: 0 auto 10px; background: #ffffff; padding: 8px; border-radius: 10px; border: 1px solid rgba(21,27,47,0.18); box-sizing: border-box;" />
+                    <p style="margin: 0; font-family: monospace; font-size: 13px; letter-spacing: 0.14em; color: #151B2F;">PASS CODE: <strong>{pass_code}</strong></p>
+                </td>
+            </tr>
+        </table>
+        <div style="background: #1E2640; padding: 14px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid rgba(200, 173, 127, 0.3);">
+            <p style="margin: 0 0 6px; font-size: 13px; color: #C8AD7F;"><strong>When:</strong> {when_line}</p>
+            <p style="margin: 0; font-size: 13px; color: #F3EDE2;"><strong>Where:</strong> {location}</p>
         </div>
-    </div>
+        <a href="{event_url}" style="display: inline-block; padding: 11px 20px; background: #C8AD7F; color: #0D1120; font-weight: 600; text-decoration: none; border-radius: 8px;">View Pass on Website</a>
     """
+    html_body = _render_event_email_shell("Approved Entry Pass", f"See you at {title}!", body_html, "#8FAE9E")
     return send_email_message(
         recipient,
         subject,
@@ -2447,6 +2470,57 @@ def send_event_registration_approved_email(reg, event):
         inline_images=[("checkin_qr", qr_bytes, "png")],
         attachments=[("pib-checkin-pass.png", qr_bytes, "image", "png")],
     )
+
+
+def send_event_registration_rejected_email(reg, event, reject_reason=""):
+    """Send rejection notice email with exact reason and re-registration instructions for payment issues."""
+    import html as html_lib
+
+    recipient = (reg.get("email") or "").strip()
+    if not recipient:
+        return False
+
+    event_url = build_public_url("event_details", event_id=str(event["_id"]))
+    title = html_lib.escape(event.get("title", "PIB Event"))
+    name = html_lib.escape(reg.get("name", "Guest"))
+    reason_raw = (reject_reason or "").strip() or "Not specified"
+    reason_safe = html_lib.escape(reason_raw)
+    date_str = html_lib.escape(event.get("date_str") or event.get("date") or "TBD")
+    time_str = html_lib.escape(event.get("time_str") or event.get("time") or "")
+    location = html_lib.escape(event.get("location", "Bengaluru"))
+    when_line = f"{date_str} &middot; {time_str}" if time_str else date_str
+
+    reason_lower = reason_raw.lower()
+    is_payment_issue = any(k in reason_lower for k in ("payment", "upi", "screenshot", "fee"))
+    re_register_html = ""
+    if is_payment_issue:
+        re_register_html = f"""
+        <div style="background: #F3EDE2; color: #0D1120; padding: 14px 16px; border-radius: 10px; margin-bottom: 16px; border-left: 4px solid #E07A5F;">
+            <p style="margin: 0 0 8px; font-size: 14px; line-height: 1.55;">
+                <strong>How to complete your spot:</strong> Please re-register for the event using your accurate contact details and upload a clear, valid payment screenshot.
+            </p>
+            <a href="{event_url}" style="display: inline-block; padding: 10px 18px; background: #151B2F; color: #F3EDE2; font-weight: 600; text-decoration: none; border-radius: 8px; font-size: 13px;">Re-Register with Valid Details &rarr;</a>
+        </div>
+        """
+
+    subject = f"Registration Update: {event.get('title', 'PIB Event')} — Punjabi in Bengaluru"
+    body_html = f"""
+        <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.6; color: rgba(243, 237, 226, 0.88);">
+            Hi {name},<br><br>
+            Thank you for applying to attend <strong>{title}</strong>. Unfortunately, your registration could not be approved at this time.
+        </p>
+        <div style="background: #1E2640; padding: 14px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid rgba(224, 122, 95, 0.45);">
+            <p style="margin: 0 0 6px; font-size: 13px; color: #E07A5F;"><strong>Reason:</strong> {reason_safe}</p>
+            <p style="margin: 0 0 4px; font-size: 13px; color: #C8AD7F;"><strong>When:</strong> {when_line}</p>
+            <p style="margin: 0; font-size: 13px; color: #F3EDE2;"><strong>Where:</strong> {location}</p>
+        </div>
+        {re_register_html}
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: rgba(243, 237, 226, 0.78);">
+            Need help? Reply to this email or write to <a href="mailto:info@punjabiinbengaluru.com" style="color: #C8AD7F;">info@punjabiinbengaluru.com</a>.
+        </p>
+    """
+    html_body = _render_event_email_shell("Registration Update", f"Update on your registration for {title}", body_html, "#E07A5F")
+    return send_email_message(recipient, subject, html_body, is_html=True)
 
 
 def build_welcome_email(member_name, member_email, temp_password=None, whatsapp_link=None, is_wa_member=False, login_mode="new"):
@@ -3346,6 +3420,13 @@ def admin_event_registrations(event_id):
                     {**current_reg, "status": "approved", "checkin_token": checkin_token},
                     event,
                 )
+            elif action == "reject" and current_reg:
+                populate_event_display_fields(event)
+                send_event_registration_rejected_email(
+                    {**current_reg, "status": "rejected"},
+                    event,
+                    reject_reason,
+                )
 
             flash(f"Registration {new_status} successfully.", "success")
 
@@ -3388,7 +3469,14 @@ def admin_event_registrations(event_id):
         return redirect(url_for("admin_event_registrations", event_id=event_id))
 
     populate_event_display_fields(event)
-    registrations = event.get("registrations", [])
+    registrations = sorted(
+        event.get("registrations", []),
+        key=lambda r: (
+            r.get("timestamp").replace(tzinfo=None)
+            if isinstance(r.get("timestamp"), datetime)
+            else datetime.min
+        ),
+    )
     screenshot_ids = get_event_screenshot_reg_ids(db, event_oid)
     for reg in registrations:
         reg["has_screenshot"] = bool(

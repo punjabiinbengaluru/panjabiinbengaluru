@@ -79,7 +79,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for reg in registrations|sort(attribute='timestamp') %}
+                    {% for reg in registrations %}
                     <tr data-reg-id="{{ reg.id }}">
                         <td>
                             <strong>{{ reg.name }}</strong>

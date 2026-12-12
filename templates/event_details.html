@@ -19,12 +19,6 @@
                     <span class="mono"><span class="dia" aria-hidden="true"></span> {{ event.fees_details if event.is_paid == 'yes' else 'Free Event' }}</span>
                 </div>
 
-                <div class="badge-row" style="margin-top: 6px;">
-                    {% for audience in event.audiences or ['bronze', 'silver', 'gold', 'diamond'] %}
-                        <span class="tag tag--champagne">{{ audience|capitalize }}</span>
-                    {% endfor %}
-                </div>
-
                 {% if event.banner %}
                 <div class="ev-banner-frame" style="margin-top: 12px;">
                     <img src="{{ event.banner }}" alt="{{ event.title }}" />
