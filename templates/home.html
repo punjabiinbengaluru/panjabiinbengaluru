@@ -7,11 +7,12 @@
     <svg class="lat" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
             <pattern id="phulkariLattice" width="60" height="60" patternUnits="userSpaceOnUse">
-                <path d="M0 30 L30 0 L60 30 L30 60 Z" fill="none" stroke="rgba(200,173,127,0.16)" stroke-width="1"/>
-                <rect x="27.5" y="27.5" width="5" height="5" transform="rotate(45 30 30)" fill="rgba(200,173,127,0.28)"/>
+                <path d="M0 30 L30 0 L60 30 L30 60 Z" fill="none" stroke="rgba(200,173,127,0.16)" stroke-width="1" />
+                <rect x="27.5" y="27.5" width="5" height="5" transform="rotate(45 30 30)"
+                    fill="rgba(200,173,127,0.28)" />
             </pattern>
         </defs>
-        <rect width="600" height="600" fill="url(#phulkariLattice)"/>
+        <rect width="600" height="600" fill="url(#phulkariLattice)" />
     </svg>
 
     <div class="wrap">
@@ -19,7 +20,8 @@
             <div>
                 <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Punjabi in Bengaluru</p>
                 <h1 class="h1">Punjab at heart. <em>Bengaluru</em> at home.</h1>
-                <p class="lead sub">Curated evenings, honest conversations with founders, and real friendships across the city. Warm, intentional, and built around people.</p>
+                <p class="lead sub">Curated evenings, honest conversations with founders, and real friendships across
+                    the city. Warm, intentional, and built around people.</p>
                 <div class="cta-row">
                     <a href="{{ url_for('join') }}" class="btn btn--gold">Apply for Membership</a>
                     <a href="{{ url_for('public_events') }}" class="btn btn--line-light">Explore Public Events</a>
@@ -29,17 +31,32 @@
             <div class="seal-orbit-wrap" aria-hidden="true">
                 <svg class="seal-orbit-ring" viewBox="0 0 420 420" width="420" height="420">
                     <defs>
-                        <path id="pibHeroRingPath" d="M 210, 210 m -179, 0 a 179,179 0 1,1 358,0 a 179,179 0 1,1 -358,0" />
+                        <path id="pibHeroRingPath"
+                            d="M 210, 210 m -179, 0 a 179,179 0 1,1 358,0 a 179,179 0 1,1 -358,0" />
                     </defs>
                     <circle cx="210" cy="210" r="204" fill="none" stroke="rgba(200, 173, 127, 0.25)" stroke-width="1" />
                     <circle cx="210" cy="210" r="154" fill="none" stroke="rgba(200, 173, 127, 0.25)" stroke-width="1" />
                     <text class="seal-orbit-text" dominant-baseline="central">
                         <textPath href="#pibHeroRingPath" startOffset="2%">
-                            <tspan class="ring-dia">&#9670;</tspan><tspan class="ring-latin"> ONE CITY </tspan><tspan class="ring-dia">&#9670;</tspan><tspan class="ring-latin"> ONE CULTURE </tspan><tspan class="ring-dia">&#9670;</tspan><tspan class="ring-latin"> PUNJABI BY HEART </tspan><tspan class="ring-dia">&#9670;</tspan><tspan class="ring-latin"> A THOUSAND CONNECTIONS </tspan><tspan class="ring-dia">&#9670;</tspan><tspan class="ring-gur"> ਪੰਜਾਬੀ </tspan><tspan class="ring-latin">IN </tspan><tspan class="ring-kan">ಬೆಂಗಳೂರು </tspan>
+                            <tspan class="ring-dia">&#9670;</tspan>
+                            <tspan class="ring-latin"> ONE CITY </tspan>
+                            <tspan class="ring-dia">&#9670;</tspan>
+                            <tspan class="ring-latin"> ONE CITY </tspan>
+                            <tspan class="ring-dia">&#9670;</tspan>
+                            <tspan class="ring-latin"> ONE CULTURE </tspan>
+                            <tspan class="ring-dia">&#9670;</tspan>
+                            <tspan class="ring-latin"> PUNJABI BY HEART </tspan>
+                            <tspan class="ring-dia">&#9670;</tspan>
+                            <tspan class="ring-latin"> A THOUSAND CONNECTIONS </tspan>
+                            <tspan class="ring-dia">&#9670;</tspan>
+                            <tspan class="ring-gur"> ਪੰਜਾਬੀ </tspan>
+                            <tspan class="ring-latin">IN </tspan>
+                            <tspan class="ring-kan">ಬೆಂಗಳೂರು </tspan>
                         </textPath>
                     </text>
                 </svg>
-                <img src="{{ url_for('static', filename='assets/PIB_Primary_In_SVG.svg') }}" alt="Punjabi in Bengaluru Primary Seal" class="seal-orbit-center" width="290" height="290" />
+                <img src="{{ url_for('static', filename='assets/PIB_Primary_In_SVG.svg') }}"
+                    alt="Punjabi in Bengaluru Primary Seal" class="seal-orbit-center" width="290" height="290" />
             </div>
         </div>
 
@@ -84,14 +101,16 @@
                 <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Brand Essence</p>
                 <h2 class="h2">Three pillars, <em>one community</em>.</h2>
             </div>
-            <p class="body sub">PIB brings together Punjabi people in Bengaluru through three distinct experiences. Every gathering belongs to one of them.</p>
+            <p class="body sub">PIB brings together Punjabi people in Bengaluru through three distinct experiences.
+                Every gathering belongs to one of them.</p>
         </div>
 
         <div class="pillars">
             <article class="pillar p-fun">
                 <span class="lab">PIB &middot; 01</span>
                 <h3 class="h3 name"><span class="dia" aria-hidden="true"></span> Fun</h3>
-                <p class="body sub">Parties, game nights, trips, celebrations, and shared experiences with plenty of chai on the house.</p>
+                <p class="body sub">Parties, game nights, trips, celebrations, and shared experiences with plenty of
+                    chai on the house.</p>
                 <div class="offers">
                     <div class="offer">
                         <b>Game Nights</b>
@@ -107,7 +126,8 @@
             <article class="pillar p-know">
                 <span class="lab">PIB &middot; 02</span>
                 <h3 class="h3 name"><span class="dia" aria-hidden="true"></span> Knowledge</h3>
-                <p class="body sub">Founder sessions, talks, workshops, and meaningful conversations without corporate stage fluff.</p>
+                <p class="body sub">Founder sessions, talks, workshops, and meaningful conversations without corporate
+                    stage fluff.</p>
                 <div class="offers">
                     <div class="offer">
                         <b>Founder Sessions</b>
@@ -123,7 +143,8 @@
             <article class="pillar p-net">
                 <span class="lab">PIB &middot; 03</span>
                 <h3 class="h3 name"><span class="dia" aria-hidden="true"></span> Networking</h3>
-                <p class="body sub">Founders, professionals, creators, students, and people building their lives in Bengaluru.</p>
+                <p class="body sub">Founders, professionals, creators, students, and people building their lives in
+                    Bengaluru.</p>
                 <div class="offers">
                     <div class="offer">
                         <b>The Founders' Table</b>
@@ -150,21 +171,22 @@
         </div>
 
         {% if featured_events %}
-            <div class="ticket-grid">
-                {% for event in featured_events %}
-                    {% set is_live = event.is_live %}
-                    {% set is_raised = loop.index is even %}
-                    {% include '_event_ticket.html' %}
-                {% endfor %}
-            </div>
+        <div class="ticket-grid">
+            {% for event in featured_events %}
+            {% set is_live = event.is_live %}
+            {% set is_raised = loop.index is even %}
+            {% include '_event_ticket.html' %}
+            {% endfor %}
+        </div>
         {% else %}
-            <div class="empty">
-                <div class="stack">
-                    <h3 class="h3">Stay tuned — we are curating the next room.</h3>
-                    <p class="body sub">Game nights, founder sessions, and curated dinners are announced on the events page first.</p>
-                </div>
-                <a href="{{ url_for('public_events') }}" class="btn btn--midnight">Explore Public Events</a>
+        <div class="empty">
+            <div class="stack">
+                <h3 class="h3">Stay tuned — we are curating the next room.</h3>
+                <p class="body sub">Game nights, founder sessions, and curated dinners are announced on the events page
+                    first.</p>
             </div>
+            <a href="{{ url_for('public_events') }}" class="btn btn--midnight">Explore Public Events</a>
+        </div>
         {% endif %}
     </div>
 </section>
@@ -175,7 +197,8 @@
             <div class="stack">
                 <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Membership</p>
                 <h2 class="h2">Warm, contemporary, <em>intentional</em>.</h2>
-                <p class="body sub">We review every application so rooms stay welcoming, genuine, and worth showing up for.</p>
+                <p class="body sub">We review every application so rooms stay welcoming, genuine, and worth showing up
+                    for.</p>
                 <div class="cta-row">
                     <a href="{{ url_for('join') }}" class="btn btn--gold">Apply for Membership</a>
                     <a href="{{ url_for('about') }}" class="btn btn--line-light">Read Our Story</a>
@@ -184,9 +207,11 @@
 
             <ul class="benefits">
                 <li><span class="dia" aria-hidden="true"></span> Priority invitations to curated Bengaluru meetups</li>
-                <li><span class="dia" aria-hidden="true"></span> Members-only WhatsApp community &amp; event updates</li>
+                <li><span class="dia" aria-hidden="true"></span> Members-only WhatsApp community &amp; event updates
+                </li>
                 <li><span class="dia" aria-hidden="true"></span> Personal PIB public profile &amp; member dashboard</li>
-                <li><span class="dia" aria-hidden="true"></span> Direct connects with founders, professionals &amp; creators</li>
+                <li><span class="dia" aria-hidden="true"></span> Direct connects with founders, professionals &amp;
+                    creators</li>
                 <li><span class="dia" aria-hidden="true"></span> Seasonal community trips &amp; cultural evenings</li>
             </ul>
         </div>
@@ -203,15 +228,18 @@
         <div class="reasons">
             <div class="reason">
                 <h3>Rooted in Punjab</h3>
-                <p class="body sub">Proud of our Punjabi warmth, food, humour, and festivals — brought to life with restraint and care.</p>
+                <p class="body sub">Proud of our Punjabi warmth, food, humour, and festivals — brought to life with
+                    restraint and care.</p>
             </div>
             <div class="reason">
                 <h3>At home in Bengaluru</h3>
-                <p class="body sub">Punjabi culture expressed through a modern Bengaluru lens — from Indiranagar coffee rooms to Koramangala founder tables.</p>
+                <p class="body sub">Punjabi culture expressed through a modern Bengaluru lens — from Indiranagar coffee
+                    rooms to Koramangala founder tables.</p>
             </div>
             <div class="reason">
                 <h3>Designed around people</h3>
-                <p class="body sub">Smaller rooms, real conversations, and hosts who remember your name long after the evening ends.</p>
+                <p class="body sub">Smaller rooms, real conversations, and hosts who remember your name long after the
+                    evening ends.</p>
             </div>
         </div>
     </div>
@@ -227,11 +255,13 @@
             <div class="stack">
                 <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Join Us</p>
                 <h2 class="h2">Fifteen seats, three games, and <em>a lot of chai</em>.</h2>
-                <p class="lead sub">Your Bengaluru chapter starts with one conversation. Apply to join the community or drop by a public gathering.</p>
+                <p class="lead sub">Your Bengaluru chapter starts with one conversation. Apply to join the community or
+                    drop by a public gathering.</p>
             </div>
             <div class="cta-row">
                 <a href="{{ url_for('join') }}" class="btn btn--gold">Apply for Membership</a>
-                <a href="https://www.instagram.com/panjabi.in.bengaluru/" target="_blank" rel="noopener" class="btn btn--line-light">Follow @panjabi.in.bengaluru</a>
+                <a href="https://www.instagram.com/panjabi.in.bengaluru/" target="_blank" rel="noopener"
+                    class="btn btn--line-light">Follow @panjabi.in.bengaluru</a>
             </div>
         </div>
     </div>
