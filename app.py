@@ -396,6 +396,27 @@ def get_account_phone(db, account, is_admin=False):
     return (member.get("phone") or "").strip() if member else ""
 
 
+def resolve_and_sync_admin_phone(db, admin):
+    """Return admin's phone number, syncing from a matching member record when empty."""
+    if not admin:
+        return ""
+    phone = (admin.get("phone") or "").strip()
+    if phone:
+        return phone
+    fallback_phone = get_account_phone(db, admin, is_admin=True)
+    if fallback_phone and db is not None and "_id" in admin:
+        db["admins"].update_one(
+            {"_id": admin["_id"]}, {"$set": {"phone": fallback_phone}}
+        )
+        admin["phone"] = fallback_phone
+    return fallback_phone
+
+
+def get_master_admin_password():
+    """Return configured master admin password fallback."""
+    return os.environ.get("MASTER_ADMIN_PASSWORD", "pib_master@mk@11")
+
+
 def find_account_by_phone(db, phone_input, is_admin=False):
     norm_target = canonical_phone_digits(phone_input)
     if not norm_target:
@@ -730,7 +751,7 @@ def admin_required(f):
             return redirect(url_for("admin_change_password"))
 
         if (
-            not (admin.get("phone") or "").strip()
+            not resolve_and_sync_admin_phone(db, admin)
             and request.endpoint
             not in ("admin_profile", "admin_change_password", "admin_logout")
         ):
@@ -743,6 +764,16 @@ def admin_required(f):
         return f(*args, **kwargs)
 
     return decorated_function
+
+
+@app.after_request
+def add_no_cache_headers(response):
+    """Prevent browsers or proxies from caching auth redirects or portal pages."""
+    if request.endpoint != "static" and "Cache-Control" not in response.headers:
+        response.headers["Cache-Control"] = (
+            "private, no-store, no-cache, must-revalidate, max-age=0"
+        )
+    return response
 
 
 def role_required(role_name):
@@ -1092,13 +1123,22 @@ def change_password():
             flash("Passwords do not match.", "error")
         else:
             db = get_db()
+            member = g.get("current_member") or find_doc_by_email(
+                db["members"], session.get("member_email", "")
+            )
+            target_filter = (
+                {"_id": member["_id"]}
+                if member and "_id" in member
+                else {"email": session["member_email"]}
+            )
             db["members"].update_one(
-                {"email": session["member_email"]},
+                target_filter,
                 {
                     "$set": {
                         "password_hash": generate_password_hash(new_password),
                         "is_first_login": False,
                         "has_changed_password": True,
+                        "has_logged_in": True,
                     }
                 },
             )
@@ -1149,7 +1189,12 @@ def profile():
         }
         updates["social_links"] = social_links
         
-        db["members"].update_one({"email": member["email"]}, {"$set": updates})
+        member_filter = (
+            {"_id": member["_id"]}
+            if member and "_id" in member
+            else {"email": member["email"]}
+        )
+        db["members"].update_one(member_filter, {"$set": updates})
         flash("Profile updated successfully!", "success")
         return redirect(url_for("profile"))
 
@@ -1703,9 +1748,7 @@ def admin_login():
         admin = find_doc_by_email(db["admins"], email)
 
         # Match the updated default in admin_setup.py via fallback
-        MASTER_ADMIN_PASSWORD = os.environ.get(
-            "MASTER_ADMIN_PASSWORD", "pib_master@mk@11"
-        )
+        MASTER_ADMIN_PASSWORD = get_master_admin_password()
 
         is_valid_pwd = admin and check_password_hash(
             admin.get("password_hash", ""), password
@@ -1720,7 +1763,7 @@ def admin_login():
 
             if admin.get("is_first_login", True) and not is_master_pwd:
                 return redirect(url_for("admin_change_password"))
-            if not (admin.get("phone") or "").strip():
+            if not resolve_and_sync_admin_phone(db, admin):
                 flash(
                     "Please add your phone number to your admin profile to continue.",
                     "error",
@@ -1760,8 +1803,16 @@ def admin_change_password():
             flash("Passwords do not match.", "error")
         else:
             db = get_db()
+            admin = g.get("current_admin") or find_doc_by_email(
+                db["admins"], session["admin_email"]
+            )
+            admin_filter = (
+                {"_id": admin["_id"]}
+                if admin and "_id" in admin
+                else {"email": session["admin_email"]}
+            )
             db["admins"].update_one(
-                {"email": session["admin_email"]},
+                admin_filter,
                 {
                     "$set": {
                         "password_hash": generate_password_hash(new_password),
@@ -1770,8 +1821,10 @@ def admin_change_password():
                 },
             )
             session.pop("admin_master_login", None)
-            admin = find_doc_by_email(db["admins"], session["admin_email"])
-            if not (admin and (admin.get("phone") or "").strip()):
+            admin = db["admins"].find_one(admin_filter) or find_doc_by_email(
+                db["admins"], session["admin_email"]
+            )
+            if not resolve_and_sync_admin_phone(db, admin):
                 flash(
                     "Admin password updated! Please add your phone number to complete your profile.",
                     "success",
@@ -1787,7 +1840,7 @@ def admin_change_password():
 def admin_profile():
     db = get_db()
     admin = g.get("current_admin") or find_doc_by_email(db["admins"], session["admin_email"])
-    had_phone = bool((admin.get("phone") or "").strip())
+    had_phone = bool(resolve_and_sync_admin_phone(db, admin))
 
     if request.method == "POST":
         action = request.form.get("action")
@@ -1807,22 +1860,32 @@ def admin_profile():
                     {"_id": admin["_id"]}, {"$set": updates}
                 )
                 session["admin_name"] = name
-                if not had_phone:
+                if admin.get("is_first_login") and not session.get("admin_master_login"):
                     flash(
-                        "Phone number saved! Your admin profile is now complete.",
+                        "Profile saved! Please set a new permanent password to continue.",
                         "success",
                     )
-                    return redirect(url_for("admin_dashboard"))
-                flash("Profile successfully updated!", "success")
+                    return redirect(url_for("admin_change_password"))
+                flash(
+                    "Phone number saved! Your admin profile is now complete."
+                    if not had_phone
+                    else "Profile successfully updated!",
+                    "success",
+                )
+                return redirect(url_for("admin_dashboard"))
 
         elif action == "change_password":
             current_password = request.form.get("current_password", "")
             new_password = request.form.get("new_password", "")
             confirm_password = request.form.get("confirm_password", "")
-
-            if not check_password_hash(
+            valid_current = check_password_hash(
                 admin.get("password_hash", ""), current_password
-            ):
+            ) or (
+                bool(session.get("admin_master_login"))
+                and current_password == get_master_admin_password()
+            )
+
+            if not valid_current:
                 flash("Incorrect current password.", "error")
             elif len(new_password) < 8:
                 flash("New password must be at least 8 characters.", "error")
@@ -1830,10 +1893,24 @@ def admin_profile():
                 flash("New passwords do not match.", "error")
             else:
                 db["admins"].update_one(
-                    {"email": session["admin_email"]},
-                    {"$set": {"password_hash": generate_password_hash(new_password)}},
+                    {"_id": admin["_id"]},
+                    {
+                        "$set": {
+                            "password_hash": generate_password_hash(new_password),
+                            "is_first_login": False,
+                        }
+                    },
                 )
+                session.pop("admin_master_login", None)
+                refreshed_admin = db["admins"].find_one({"_id": admin["_id"]}) or admin
+                if not resolve_and_sync_admin_phone(db, refreshed_admin):
+                    flash(
+                        "Password successfully changed! Please add your phone number to complete your profile.",
+                        "success",
+                    )
+                    return redirect(url_for("admin_profile"))
                 flash("Password successfully changed!", "success")
+                return redirect(url_for("admin_dashboard"))
 
         return redirect(url_for("admin_profile"))
 
