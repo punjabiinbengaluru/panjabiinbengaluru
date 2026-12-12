@@ -43,7 +43,7 @@
         </form>
 
         {% if applications %}
-        <div class="tbl-wrap tbl-wrap--cards tbl-wrap--scroll">
+        <div class="tbl-wrap tbl-wrap--cards tbl-wrap--scroll" data-preserve-scroll="memberships">
             <table class="tbl tbl--cards">
                 <thead>
                     <tr>
@@ -56,7 +56,7 @@
                 </thead>
                 <tbody>
                     {% for app in applications %}
-                    <tr>
+                    <tr data-entry-id="{{ app._id }}">
                         <td data-label="Applicant">
                             <strong>{{ app.name }} ({{ app.age }})</strong>
                             <div class="small sub">{{ app.email }}</div>
@@ -110,6 +110,10 @@
                         <td data-label="Decision">
                             <div class="stack" style="gap: 10px; min-width: 170px;">
                                 <form method="POST" action="{{ url_for('process_membership', app_id=app._id, action='approve') }}" class="stack" style="gap: 8px;">
+                                    <input type="hidden" name="search" value="{{ search|default('') }}" />
+                                    <input type="hidden" name="date_from" value="{{ date_from|default('') }}" />
+                                    <input type="hidden" name="date_to" value="{{ date_to|default('') }}" />
+                                    <input type="hidden" name="sort" value="{{ sort|default('-1') }}" />
                                     <label class="check" style="font-size: 13px;">
                                         <input type="checkbox" name="send_wa_invite" {% if not app.is_wa_member %}checked{% endif %} />
                                         <span>Send WA invite</span>
@@ -117,6 +121,10 @@
                                     <button type="submit" class="btn btn--midnight btn--sm btn--full">Approve + Email</button>
                                 </form>
                                 <form method="POST" action="{{ url_for('process_membership', app_id=app._id, action='reject') }}" onsubmit="return confirm('Are you sure you want to politely reject this application?');">
+                                    <input type="hidden" name="search" value="{{ search|default('') }}" />
+                                    <input type="hidden" name="date_from" value="{{ date_from|default('') }}" />
+                                    <input type="hidden" name="date_to" value="{{ date_to|default('') }}" />
+                                    <input type="hidden" name="sort" value="{{ sort|default('-1') }}" />
                                     <button type="submit" class="btn btn--danger btn--sm btn--full">Reject</button>
                                 </form>
                             </div>

@@ -2897,9 +2897,18 @@ def process_membership(app_id, action):
     db = get_db()
     app_doc = db["applications"].find_one({"_id": ObjectId(app_id)})
 
+    def _redirect_with_filters():
+        """Redirect back to admin memberships while preserving active filter inputs."""
+        redirect_kwargs = {}
+        for key in ("search", "date_from", "date_to", "sort"):
+            val = request.form.get(key, "").strip()
+            if val:
+                redirect_kwargs[key] = val
+        return redirect(url_for("admin_memberships", **redirect_kwargs))
+
     if not app_doc:
         flash("Application not found.", "error")
-        return redirect(url_for("admin_memberships"))
+        return _redirect_with_filters()
 
     if action == "approve":
         send_wa_invite = request.form.get("send_wa_invite")
@@ -2988,7 +2997,7 @@ def process_membership(app_id, action):
             "success",
         )
 
-    return redirect(url_for("admin_memberships"))
+    return _redirect_with_filters()
 
 
 @app.route("/admin-portal/events/", methods=["GET", "POST"])

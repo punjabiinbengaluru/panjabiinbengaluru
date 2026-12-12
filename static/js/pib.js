@@ -95,4 +95,56 @@
     window.addEventListener('resize', syncAria);
     syncAria();
   });
+
+  var scrollContainer = document.querySelector('[data-preserve-scroll]');
+  if (scrollContainer) {
+    var scrollKey = scrollContainer.getAttribute('data-preserve-scroll');
+    var storageKey = 'pib_admin_scroll_state';
+
+    try {
+      var savedRaw = sessionStorage.getItem(storageKey);
+      if (savedRaw) {
+        sessionStorage.removeItem(storageKey);
+        var saved = JSON.parse(savedRaw);
+        if (saved && saved.key === scrollKey) {
+          requestAnimationFrame(function () {
+            window.scrollTo(0, saved.windowY || 0);
+            scrollContainer.scrollTop = saved.containerTop || 0;
+            if (saved.nextId) {
+              var nextEl = scrollContainer.querySelector('[data-entry-id="' + saved.nextId + '"]');
+              if (nextEl) {
+                nextEl.classList.add('is-next-focus');
+                setTimeout(function () {
+                  nextEl.classList.remove('is-next-focus');
+                }, 1400);
+              }
+            }
+          });
+        }
+      }
+    } catch (err) {}
+
+    document.addEventListener('submit', function (e) {
+      if (e.defaultPrevented) return;
+      var form = e.target;
+      if (!form || (form.method || '').toLowerCase() !== 'post') return;
+      var entry = form.closest('[data-entry-id]');
+      var nextEl = null;
+      if (entry) {
+        nextEl = entry.nextElementSibling && entry.nextElementSibling.hasAttribute('data-entry-id')
+          ? entry.nextElementSibling
+          : (entry.previousElementSibling && entry.previousElementSibling.hasAttribute('data-entry-id')
+            ? entry.previousElementSibling
+            : null);
+      }
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify({
+          key: scrollKey,
+          containerTop: scrollContainer.scrollTop,
+          windowY: window.scrollY,
+          nextId: nextEl ? nextEl.getAttribute('data-entry-id') : null
+        }));
+      } catch (err) {}
+    });
+  }
 })();

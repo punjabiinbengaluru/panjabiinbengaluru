@@ -25,7 +25,7 @@
                     </div>
                     <span class="collapse-pill" data-collapse-pill>+ Host Event</span>
                 </button>
-                <div id="proposeEventBody" class="collapse-body--mobile is-collapsed">
+                <div id="proposeEventBody" class="collapse-body--mobile is-collapsed" data-collapse-body>
                 <form method="POST" enctype="multipart/form-data" class="stack" style="gap: 16px;">
                     <div class="field">
                         <label for="e_title">Event Title <span class="req">*</span></label>
@@ -148,9 +148,9 @@
                 </div>
 
                 {% if events %}
-                    <div class="admin-scroll-list" id="adminEventsList">
+                    <div class="admin-scroll-list" id="adminEventsList" data-preserve-scroll="admin-events">
                     {% for event in events %}
-                    <article class="panel stack" style="gap: 14px;" data-event-card data-event-title="{{ (event.title or '')|lower }}" data-event-date="{{ event.date or '' }}">
+                    <article class="panel stack" style="gap: 14px;" data-event-card data-entry-id="{{ event._id }}" data-event-title="{{ (event.title or '')|lower }}" data-event-date="{{ event.date or '' }}">
                         <div class="ev-top">
                             <div class="stack" style="gap: 4px;">
                                 <h3 class="h4">{{ event.title }}</h3>
