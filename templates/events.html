@@ -1,97 +1,73 @@
 {% extends 'base.html' %}
-{% block title %}Events | Punjabi in Bengaluru{% endblock %}
-
-{% block extra_css %}
-<style>
-    .events-page { max-width: 1200px; margin: 4rem auto; padding: 0 2rem 6rem; }
-    .events-hero { text-align: center; margin-bottom: 3rem; }
-    .events-hero p { color: var(--text-muted); max-width: 720px; margin: 0.75rem auto 0; line-height: 1.7; }
-    .events-section { margin-top: 2.5rem; }
-    .events-section h2 { font-family: 'Space Grotesk', sans-serif; color: var(--white); font-size: 1.6rem; margin-bottom: 1rem; }
-    .events-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
-    .event-card { background: rgba(10,15,30,0.55); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
-    .event-banner { width: 100%; height: 220px; object-fit: cover; background: #000; }
-    .event-body { padding: 1.25rem; }
-    .event-title { color: var(--gold); font-size: 1.25rem; font-family: 'Space Grotesk', sans-serif; margin-bottom: 0.35rem; }
-    .event-meta { color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 0.75rem; }
-    .event-badges { display:flex; flex-wrap:wrap; gap:6px; margin: 0.75rem 0; }
-    .event-badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:0.7rem; border:1px solid rgba(200,168,75,0.35); background:rgba(200,168,75,0.08); color:var(--gold); }
-    .event-desc { color: var(--text-body); font-size: 0.9rem; line-height: 1.7; margin-bottom: 1rem; }
-    .empty-state { background: rgba(10,15,30,0.55); border: 1px dashed var(--border); border-radius: 14px; padding: 2rem; color: var(--text-muted); text-align: center; }
-    .section-sep { height: 1px; background: var(--border); margin: 2rem 0; }
-    @media (max-width: 900px) {
-        .events-grid { grid-template-columns: 1fr; }
-    }
-</style>
-{% endblock %}
+{% block title %}Public Events — Punjabi in Bengaluru{% endblock %}
 
 {% block content %}
-<div class="events-page fade-up visible">
-    <div class="events-hero">
-        <div class="section-badge" style="display:inline-flex;"><i class="fas fa-calendar-star"></i> Public Events</div>
-        <h1 class="section-title">Upcoming <span>Events</span></h1>
-        <div class="gold-divider center"></div>
-        <p>Explore public Punjabi in Bengaluru events open to everyone. Members can still use the dashboard for member-only registrations and updates.</p>
+<section class="dark phero">
+    <div class="wrap">
+        <div class="stack">
+            <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Gatherings</p>
+            <h1 class="h1">Public <em>Events</em></h1>
+            <p class="lead sub">Open gatherings across Bengaluru for members and guests alike. Existing members can also sign in to view member-only events on their dashboard.</p>
+        </div>
     </div>
+</section>
 
-    <div class="events-section">
-        <h2>Upcoming Public Events</h2>
+<section class="light sec sec--tight">
+    <div class="wrap">
+        <div class="sec-head">
+            <div class="stack">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Upcoming</p>
+                <h2 class="h2">On the <em>calendar</em></h2>
+            </div>
+            {% if 'member_email' in session %}
+                <a href="{{ url_for('dashboard') }}" class="link">Open member dashboard &rarr;</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="link">Member login for private events &rarr;</a>
+            {% endif %}
+        </div>
+
         {% if live_events %}
-            <div class="events-grid">
+            <div class="ticket-grid">
                 {% for event in live_events %}
-                    <div class="event-card">
-                        {% if event.banner %}
-                            <img src="{{ event.banner }}" alt="{{ event.title }}" class="event-banner">
-                        {% endif %}
-                        <div class="event-body">
-                            <div class="event-title">{{ event.title }}</div>
-                            <div class="event-meta">📅 {{ event.date_str }} at {{ event.time_str }}<br>📍 {{ event.location }}</div>
-                            <div class="event-badges">
-                                {% for audience in event.audiences or ['public'] %}
-                                    <span class="event-badge">{{ audience|capitalize }}</span>
-                                {% endfor %}
-                            </div>
-                            <div class="event-desc">{{ event.description }}</div>
-                            <a href="{{ url_for('event_details', event_id=event._id) }}" class="btn-primary" style="width:100%; justify-content:center; text-decoration:none;">View & Register</a>
-                        </div>
-                    </div>
+                    {% set is_live = true %}
+                    {% set is_raised = loop.index is even %}
+                    {% include '_event_ticket.html' %}
                 {% endfor %}
             </div>
         {% else %}
-            <div class="empty-state">
-                Stay tuned, we are bringing something for you.
+            <div class="empty">
+                <div class="stack">
+                    <h3 class="h3">Stay tuned — we are curating the next table.</h3>
+                    <p class="body sub">New public gatherings are announced here and on Instagram first.</p>
+                </div>
+                <a href="{{ url_for('join') }}" class="btn btn--midnight">Apply for Membership</a>
             </div>
         {% endif %}
     </div>
+</section>
 
-    <div class="section-sep"></div>
+<section class="tile sec sec--tight">
+    <div class="wrap">
+        <div class="sec-head">
+            <div class="stack">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Archive</p>
+                <h2 class="h2">Past <em>gatherings</em></h2>
+            </div>
+        </div>
 
-    <div class="events-section">
-        <h2>Past Public Events</h2>
         {% if past_events %}
-            <div class="events-grid">
+            <div class="ticket-grid">
                 {% for event in past_events %}
-                    <div class="event-card" style="opacity:0.9;">
-                        {% if event.banner %}
-                            <img src="{{ event.banner }}" alt="{{ event.title }}" class="event-banner">
-                        {% endif %}
-                        <div class="event-body">
-                            <div class="event-title">{{ event.title }}</div>
-                            <div class="event-meta">📅 {{ event.date_str }} at {{ event.time_str }}<br>📍 {{ event.location }}</div>
-                            <div class="event-badges">
-                                {% for audience in event.audiences or ['public'] %}
-                                    <span class="event-badge">{{ audience|capitalize }}</span>
-                                {% endfor %}
-                            </div>
-                            <div class="event-desc">{{ event.description }}</div>
-                            <a href="{{ url_for('event_details', event_id=event._id) }}" class="btn-secondary" style="width:100%; justify-content:center; text-decoration:none;">View Details</a>
-                        </div>
-                    </div>
+                    {% set is_live = false %}
+                    {% set is_raised = loop.index is even %}
+                    {% include '_event_ticket.html' %}
                 {% endfor %}
             </div>
         {% else %}
-            <div class="empty-state">No past public events yet.</div>
+            <div class="empty">
+                <p class="body sub">No past public events recorded yet.</p>
+            </div>
         {% endif %}
     </div>
-</div>
+</section>
 {% endblock %}

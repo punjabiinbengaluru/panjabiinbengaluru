@@ -1,154 +1,139 @@
 {% extends "base.html" %}
-{% block title %}Membership Approvals | Admin Portal{% endblock %}
-
-{% block extra_css %}
-<style>
-    .admin-container { max-width: 1200px; margin: 4rem auto; padding: 0 2rem; }
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-    .back-link { color: var(--gold); text-decoration: none; font-size: 0.9rem; }
-    
-    table { width: 100%; border-collapse: collapse; background: rgba(10,15,30,0.5); border-radius: 8px; overflow: hidden; }
-    th, td { padding: 1.2rem; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: rgba(200,168,75,0.1); color: var(--gold); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
-    tr:last-child td { border-bottom: none; }
-    td p { color: var(--text-muted); font-size: 0.85rem; margin-top: 5px; }
-    
-    .actions { display: flex; flex-direction: column; gap: 10px; }
-    .btn-approve { background: rgba(16,185,129,0.2); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); padding: 6px 12px; border-radius: 4px; cursor: pointer; transition: all 0.3s; width: 100%; white-space: nowrap; }
-    .btn-approve:hover { background: rgba(16,185,129,0.4); }
-    .btn-reject { background: rgba(239,68,68,0.2); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.4); padding: 6px 12px; border-radius: 4px; cursor: pointer; transition: all 0.3s; width: 100%; white-space: nowrap; }
-    .btn-reject:hover { background: rgba(239,68,68,0.4); }
-    .form-row { display: flex; flex-direction: column; gap: 5px; }
-    .filter-container { background: rgba(10,15,30,0.5); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
-    .filter-group { display: flex; flex-direction: column; gap: 0.5rem; }
-    .filter-group label { font-size: 0.8rem; color: var(--gold); }
-    .filter-group input, .filter-group select { background: rgba(0,0,0,0.2); border: 1px solid var(--border); color: white; padding: 0.5rem; border-radius: 4px; }
-    .btn-filter { background: var(--gold); color: black; border: none; padding: 0.6rem 1.5rem; border-radius: 4px; font-weight: bold; cursor: pointer; }
-    .btn-filter:hover { background: #d4af37; }
-</style>
-{% endblock %}
+{% block title %}Membership Approvals — Admin Portal{% endblock %}
 
 {% block content %}
-<div class="admin-container fade-up visible">
-    <div class="page-header">
-        <h2 class="section-title" style="font-size: 2rem;">Membership <span>Approvals</span></h2>
-        <a href="{{ url_for('admin_dashboard') }}" class="back-link">← Back to Dashboard</a>
+<section class="dark phero" style="padding-block: 44px 52px;">
+    <div class="wrap">
+        <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
+            <div class="stack" style="gap: 8px;">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Admin Portal</p>
+                <h1 class="h2">Membership <em>Approvals</em></h1>
+            </div>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn--line-light">&larr; Back to Dashboard</a>
+        </div>
     </div>
+</section>
 
-    <form class="filter-container" method="GET" action="{{ url_for('admin_memberships') }}">
-        <div class="filter-group">
-            <label>Search Name/Email/Phone</label>
-            <input type="text" name="search" placeholder="Search..." value="{{ search|default('') }}">
-        </div>
-        <div class="filter-group">
-            <label>Submitted From</label>
-            <input type="date" name="date_from" value="{{ date_from|default('') }}">
-        </div>
-        <div class="filter-group">
-            <label>Submitted To</label>
-            <input type="date" name="date_to" value="{{ date_to|default('') }}">
-        </div>
-        <div class="filter-group">
-            <label>Sort By</label>
-            <select name="sort">
-                <option value="-1" {% if sort|string == '-1' %}selected{% endif %}>Newest First</option>
-                <option value="1" {% if sort|string == '1' %}selected{% endif %}>Oldest First</option>
-            </select>
-        </div>
-        <div class="filter-group">
-            <button type="submit" class="btn-filter">Filter Options</button>
-        </div>
-        <div class="filter-group">
-            <a href="{{ url_for('admin_memberships') }}" style="color: var(--text-muted); text-decoration: underline; font-size: 0.85rem; margin-top: 10px;">Clear Filters</a>
-        </div>
-    </form>
+<section class="light sec sec--tight">
+    <div class="wrap">
+        <form class="filter-bar" method="GET" action="{{ url_for('admin_memberships') }}">
+            <div class="field">
+                <label for="m_search">Search Name / Email / Phone</label>
+                <input id="m_search" type="text" name="search" class="inp" placeholder="Search..." value="{{ search|default('') }}" />
+            </div>
+            <div class="field">
+                <label for="m_from">Submitted From</label>
+                <input id="m_from" type="date" name="date_from" class="inp" value="{{ date_from|default('') }}" />
+            </div>
+            <div class="field">
+                <label for="m_to">Submitted To</label>
+                <input id="m_to" type="date" name="date_to" class="inp" value="{{ date_to|default('') }}" />
+            </div>
+            <div class="field">
+                <label for="m_sort">Sort By</label>
+                <select id="m_sort" name="sort" class="inp">
+                    <option value="-1" {% if sort|string == '-1' %}selected{% endif %}>Newest First</option>
+                    <option value="1" {% if sort|string == '1' %}selected{% endif %}>Oldest First</option>
+                </select>
+            </div>
+            <div class="cta-row">
+                <button type="submit" class="btn btn--midnight">Filter</button>
+                <a href="{{ url_for('admin_memberships') }}" class="btn btn--line-dark">Clear</a>
+            </div>
+        </form>
 
-    {% if applications %}
-    <table>
-        <thead>
-            <tr>
-                <th>Applicant Info</th>
-                <th>Professional Details</th>
-                <th>Socials & Status</th>
-                <th>Reason to Join</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for app in applications %}
-            <tr>
-                <td>
-                    <strong style="color:var(--white);">{{ app.name }} ({{ app.age }})</strong>
-                    <p><i class="fas fa-envelope"></i> {{ app.email }}</p>
-                    <p><i class="fas fa-phone"></i> {{ app.phone }}</p>
-                    <p><i class="fas fa-map-marker-alt"></i> {{ app.area }}</p>
-                </td>
-                <td style="max-width: 250px;">
-                    <span style="color:var(--white);">{{ app.profession }}</span>
-                    <p>at {{ app.company }}</p>
-                    {% if app.skills %}
-                        <p style="font-size:0.75rem; margin-top:5px; color:var(--gold);"><strong>Skills:</strong> {{ app.skills[:5]|join(', ') }}</p>
-                    {% endif %}
-                    {% if app.career_aspiration %}
-                        <p style="font-size:0.75rem; margin-top:2px; color:var(--text-muted);"><strong>Aspiration:</strong> {{ app.career_aspiration }}</p>
-                    {% endif %}
-                </td>
-                <td style="max-width: 150px;">
-                    {% if app.social_links %}
-                        <div style="font-size: 1.2rem; margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-                            {% if app.social_links.linkedin %}<a href="{{ app.social_links.linkedin }}" target="_blank" style="color:#0a66c2;" title="LinkedIn"><i class="fab fa-linkedin"></i></a>{% endif %}
-                            {% if app.social_links.github %}<a href="{{ app.social_links.github }}" target="_blank" style="color:var(--white);" title="GitHub"><i class="fab fa-github"></i></a>{% endif %}
-                            {% if app.social_links.twitter %}<a href="{{ app.social_links.twitter }}" target="_blank" style="color:#1da1f2;" title="Twitter"><i class="fab fa-twitter"></i></a>{% endif %}
-                            {% if app.social_links.instagram %}<a href="{{ app.social_links.instagram }}" target="_blank" style="color:#e1306c;" title="Instagram"><i class="fab fa-instagram"></i></a>{% endif %}
-                            {% if app.social_links.facebook %}<a href="{{ app.social_links.facebook }}" target="_blank" style="color:#1877f2;" title="Facebook"><i class="fab fa-facebook"></i></a>{% endif %}
-                            {% if app.social_links.kaggle %}<a href="{{ app.social_links.kaggle }}" target="_blank" style="color:#20beff;" title="Kaggle"><i class="fab fa-kaggle"></i></a>{% endif %}
-                        </div>
-                    {% endif %}
-                    <div style="display: flex; gap: 4px; flex-direction: column;">
-                        {% if app.is_founder %}<span style="font-size: 0.70rem; padding: 2px 6px; border-radius: 4px; background: rgba(16,185,129,0.2); color:#10b981; border: 1px solid rgba(16,185,129,0.3); display:inline-block; text-align:center;">Founder</span>{% endif %}
-                        {% if app.is_entrepreneur %}<span style="font-size: 0.70rem; padding: 2px 6px; border-radius: 4px; background: rgba(59,130,246,0.2); color:#3b82f6; border: 1px solid rgba(59,130,246,0.3); display:inline-block; text-align:center;">Entrepreneur</span>{% endif %}
-                        {% if app.is_investor %}<span style="font-size: 0.70rem; padding: 2px 6px; border-radius: 4px; background: rgba(245,158,11,0.2); color:#f59e0b; border: 1px solid rgba(245,158,11,0.3); display:inline-block; text-align:center;">Investor</span>{% endif %}
-                    </div>
-                    <div style="margin-top: 10px; font-size: 0.75rem;">
-                        {% if app.is_wa_member %}
-                            <span style="color: #10b981;"><i class="fab fa-whatsapp"></i> WA Member</span><br>
-                            <span style="color: var(--text-muted);">{{ app.wa_number }}</span>
-                        {% else %}
-                            <span style="color: #ef4444;"><i class="fab fa-whatsapp"></i> Not in WA</span>
-                        {% endif %}
-                    </div>
-                </td>
-                <td style="max-width: 300px;">
-                    {% if app.profile_overview %}
-                        <div style="font-size: 0.8rem; margin-bottom: 10px;">
-                            <strong style="color:var(--gold);">Overview:</strong> {{ app.profile_overview }}
-                        </div>
-                    {% endif %}
-                    <p style="white-space: pre-wrap; font-style: italic;">"{{ app.reason }}"</p>
-                    <p style="font-size: 0.75rem; color:var(--text-muted); margin-top: 5px;">Source: {{ app.source }}</p>
-                </td>
-                <td>
-                    <div class="actions">
-                        <form method="POST" action="{{ url_for('process_membership', app_id=app._id, action='approve') }}" class="form-row">
-                            <label style="font-size: 0.7rem; color: #6EE7B7; display: flex; align-items: center; gap: 5px; margin-bottom: 5px;">
-                                <input type="checkbox" name="send_wa_invite" {% if not app.is_wa_member %}checked{% endif %}> Send automated WA invite
-                            </label>
-                            <button class="btn-approve" title="Approve & Send Welcome Email"><i class="fas fa-check"></i> Approve + Email</button>
-                        </form>
-                        <form method="POST" action="{{ url_for('process_membership', app_id=app._id, action='reject') }}" onsubmit="return confirm('Are you sure you want to politely reject this application?');">
-                            <button class="btn-reject" title="Reject & Send Polite Email"><i class="fas fa-times"></i> Reject</button>
-                        </form>
-                    </div>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <div style="background: rgba(10,15,30,0.5); padding: 3rem; text-align: center; border: 1px solid var(--border); border-radius: 8px;">
-        <i class="fas fa-inbox" style="font-size: 3rem; color: var(--border); margin-bottom: 1rem;"></i>
-        <p style="color: var(--text-muted);">No pending applications at the moment!</p>
+        {% if applications %}
+        <div class="tbl-wrap">
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        <th>Applicant</th>
+                        <th>Professional</th>
+                        <th>Socials &amp; Community</th>
+                        <th>Overview &amp; Reason</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td>
+                            <strong>{{ app.name }} ({{ app.age }})</strong>
+                            <div class="small sub">{{ app.email }}</div>
+                            <div class="small sub">{{ app.phone }}</div>
+                            <div class="mono" style="margin-top: 4px; color: var(--wine);">{{ app.area }}</div>
+                        </td>
+                        <td style="max-width: 240px;">
+                            <strong>{{ app.profession }}</strong>
+                            <div class="small sub">at {{ app.company }}</div>
+                            {% if app.skills %}
+                                <div class="small" style="margin-top: 6px;"><strong>Skills:</strong> {{ app.skills[:5]|join(', ') }}</div>
+                            {% endif %}
+                            {% if app.career_aspiration %}
+                                <div class="small sub" style="margin-top: 4px;"><strong>Aspiration:</strong> {{ app.career_aspiration }}</div>
+                            {% endif %}
+                        </td>
+                        <td style="max-width: 190px;">
+                            {% if app.social_links %}
+                            <div class="badge-row" style="margin-bottom: 8px;">
+                                {% if app.social_links.linkedin %}<a href="{{ app.social_links.linkedin }}" target="_blank" rel="noopener" class="link small">LinkedIn</a>{% endif %}
+                                {% if app.social_links.github %}<a href="{{ app.social_links.github }}" target="_blank" rel="noopener" class="link small">GitHub</a>{% endif %}
+                                {% if app.social_links.twitter %}<a href="{{ app.social_links.twitter }}" target="_blank" rel="noopener" class="link small">X</a>{% endif %}
+                                {% if app.social_links.instagram %}<a href="{{ app.social_links.instagram }}" target="_blank" rel="noopener" class="link small">Instagram</a>{% endif %}
+                                {% if app.social_links.facebook %}<a href="{{ app.social_links.facebook }}" target="_blank" rel="noopener" class="link small">Facebook</a>{% endif %}
+                                {% if app.social_links.kaggle %}<a href="{{ app.social_links.kaggle }}" target="_blank" rel="noopener" class="link small">Kaggle</a>{% endif %}
+                            </div>
+                            {% endif %}
+
+                            <div class="badge-row" style="margin-bottom: 8px;">
+                                {% if app.is_founder %}<span class="st-badge st-badge--ok">Founder</span>{% endif %}
+                                {% if app.is_entrepreneur %}<span class="st-badge st-badge--warn">Entrepreneur</span>{% endif %}
+                                {% if app.is_investor %}<span class="st-badge st-badge--warn">Investor</span>{% endif %}
+                            </div>
+
+                            <div class="small">
+                                {% if app.is_wa_member %}
+                                    <span class="st-badge st-badge--ok">In WA</span>
+                                    <div class="small sub" style="margin-top: 4px;">{{ app.wa_number }}</div>
+                                {% else %}
+                                    <span class="st-badge st-badge--muted">Not in WA</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td style="max-width: 300px;">
+                            {% if app.profile_overview %}
+                                <div class="small" style="margin-bottom: 8px;"><strong>Overview:</strong> {{ app.profile_overview }}</div>
+                            {% endif %}
+                            <p class="small sub" style="white-space: pre-wrap;">"{{ app.reason }}"</p>
+                            <div class="mono" style="margin-top: 6px; color: var(--text-2);">Source: {{ app.source }}</div>
+                        </td>
+                        <td>
+                            <div class="stack" style="gap: 10px; min-width: 170px;">
+                                <form method="POST" action="{{ url_for('process_membership', app_id=app._id, action='approve') }}" class="stack" style="gap: 8px;">
+                                    <label class="check" style="font-size: 13px;">
+                                        <input type="checkbox" name="send_wa_invite" {% if not app.is_wa_member %}checked{% endif %} />
+                                        <span>Send WA invite</span>
+                                    </label>
+                                    <button type="submit" class="btn btn--midnight btn--sm btn--full">Approve + Email</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('process_membership', app_id=app._id, action='reject') }}" onsubmit="return confirm('Are you sure you want to politely reject this application?');">
+                                    <button type="submit" class="btn btn--danger btn--sm btn--full">Reject</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">
+            <div class="stack">
+                <h3 class="h3">All caught up.</h3>
+                <p class="body sub">No pending membership applications at the moment.</p>
+            </div>
+        </div>
+        {% endif %}
     </div>
-    {% endif %}
-</div>
+</section>
 {% endblock %}

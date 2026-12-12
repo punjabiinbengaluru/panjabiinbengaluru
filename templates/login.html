@@ -1,34 +1,41 @@
 {% extends "base.html" %}
-{% block title %}Member Login | Punjabi in Bengaluru{% endblock %}
-
-{% block extra_css %}
-<style>
-    .auth-container { max-width: 450px; margin: 4rem auto; padding: 2rem; background: rgba(10,15,30,0.8); border: 1px solid var(--border); border-radius: 12px; text-align: center; }
-    .form-group { margin-bottom: 1.5rem; text-align: left; }
-    .form-group label { display: block; margin-bottom: 0.5rem; color: var(--gold); font-size: 0.9rem; }
-    .form-group input { width: 100%; padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: var(--white); outline: none; transition: border-color 0.3s; }
-    .form-group input:focus { border-color: var(--gold); }
-</style>
-{% endblock %}
+{% block title %}Member Login — Punjabi in Bengaluru{% endblock %}
 
 {% block content %}
-<div class="auth-container fade-up visible">
-    <h2 class="section-title" style="font-size: 2.5rem; margin-bottom: 0.5rem;">Member <span>Login</span></h2>
-    <p style="color: var(--text-muted); margin-bottom: 2rem;">Welcome back. Please sign in to your dashboard.</p>
-    
-    <form method="POST">
-        <div class="form-group">
-            <label>Email Address</label>
-            <input type="email" name="email" required placeholder="you@example.com">
+<section class="login">
+    <div class="dark login-l">
+        <img src="{{ url_for('static', filename='assets/PIB_Primary_In_SVG.svg') }}" alt="Punjabi in Bengaluru Seal" class="seal" width="220" height="220" />
+        <div class="stack">
+            <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Member Portal</p>
+            <h1 class="h2">Welcome back to <em>your circle</em>.</h1>
+            <p class="body sub">Sign in to view upcoming member-only gatherings, manage your event registrations, and update your PIB profile.</p>
         </div>
-        <div class="form-group">
-            <label>Password</label>
-            <input type="password" name="password" required placeholder="Enter your password">
-        </div>
-        <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">Sign In <i class="fas fa-arrow-right"></i></button>
-    </form>
-    <div style="margin-top: 1.25rem; font-size: 0.9rem;">
-        <a href="{{ url_for('forgot_password') }}" style="color: var(--gold); text-decoration: none;">Forgot Password?</a>
     </div>
-</div>
+
+    <div class="login-r">
+        <div class="login-form">
+            <div class="stack" style="gap: 10px;">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Sign In</p>
+                <h2 class="h2">Member <em>Login</em></h2>
+            </div>
+
+            <form method="POST" class="stack">
+                <div class="field">
+                    <label for="m_email">Email Address</label>
+                    <input id="m_email" type="email" name="email" class="inp" required placeholder="you@example.com" autocomplete="email" />
+                </div>
+                <div class="field">
+                    <label for="m_pass">Password</label>
+                    <input id="m_pass" type="password" name="password" class="inp" required placeholder="Enter your password" autocomplete="current-password" />
+                </div>
+                <button type="submit" class="btn btn--midnight btn--full">Sign In &rarr;</button>
+            </form>
+
+            <div class="cta-row" style="justify-content: space-between;">
+                <a href="{{ url_for('forgot_password') }}" class="link small">Forgot Password?</a>
+                <a href="{{ url_for('join') }}" class="link small">Apply for Membership</a>
+            </div>
+        </div>
+    </div>
+</section>
 {% endblock %}

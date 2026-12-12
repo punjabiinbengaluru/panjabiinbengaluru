@@ -1,142 +1,104 @@
 {% extends "base.html" %}
-{% block title %}Member Communications | Admin Portal{% endblock %}
-
-{% block extra_css %}
-<style>
-    .admin-container { max-width: 1200px; margin: 4rem auto; padding: 0 2rem; }
-    .page-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2rem; }
-    .back-link { color: var(--gold); text-decoration: none; font-size: 0.9rem; }
-
-    .notice-card, .form-panel { background: rgba(10,15,30,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
-    .notice-card { margin-bottom: 1.5rem; }
-    .notice-card p, .help-text { color: var(--text-muted); line-height: 1.6; }
-    .kpi { display: inline-flex; align-items: center; gap: 8px; padding: 0.5rem 0.9rem; border: 1px solid rgba(200,168,75,0.35); border-radius: 999px; color: var(--gold); background: rgba(200,168,75,0.08); margin-top: 0.75rem; }
-
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-    .stack { display: flex; flex-direction: column; gap: 1rem; }
-    .form-title { color: var(--white); margin-bottom: 0.5rem; }
-    .form-group { margin-bottom: 1rem; }
-    .form-group label { display: block; margin-bottom: 0.45rem; color: var(--gold); font-size: 0.9rem; }
-    .form-group input[type="text"], .form-group textarea, .form-group select { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; color: var(--white); outline: none; }
-    .form-group textarea { min-height: 140px; resize: vertical; }
-    .radio-row { display: flex; flex-wrap: wrap; gap: 1rem; }
-    .radio-pill { display: flex; align-items: center; gap: 8px; padding: 0.65rem 0.9rem; border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,0.02); }
-    .radio-pill input { accent-color: var(--gold); }
-    .radio-pill span { color: var(--white); font-size: 0.9rem; }
-    .hint { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.45rem; }
-    .subtle { font-size: 0.85rem; color: var(--text-muted); }
-    .section-divider { height: 1px; background: var(--border); margin: 1rem 0; }
-    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-
-    @media (max-width: 900px) {
-        .grid { grid-template-columns: 1fr; }
-        .page-header { align-items: flex-start; flex-direction: column; }
-    }
-</style>
-{% endblock %}
+{% block title %}Member Communications — Admin Portal{% endblock %}
 
 {% block content %}
-<div class="admin-container fade-up visible">
-    <div class="page-header">
-        <div>
-            <h2 class="section-title" style="font-size: 2rem;">Member <span>Communications</span></h2>
-            <p class="subtle">Superadmin-only utility for welcome mail retriggers and other member email broadcasts.</p>
+<section class="dark phero" style="padding-block: 44px 52px;">
+    <div class="wrap">
+        <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
+            <div class="stack" style="gap: 8px;">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Superadmin Outreach</p>
+                <h1 class="h2">Member <em>Communications</em></h1>
+                <p class="body sub">Retrigger welcome credentials, reissue WhatsApp invites, or send member email broadcasts.</p>
+            </div>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn--line-light">&larr; Back to Dashboard</a>
         </div>
-        <a href="{{ url_for('admin_dashboard') }}" class="back-link">← Back to Dashboard</a>
     </div>
+</section>
 
-    <div class="notice-card">
-        <p>Use <strong>@all-members</strong> to target everyone, or paste individual member emails separated by commas or new lines. For general broadcasts, the body supports <strong>{name}</strong> and <strong>{email}</strong> placeholders.</p>
-        <div class="kpi"><i class="fas fa-users"></i> Total Members: {{ member_count }}</div>
-    </div>
+<section class="light sec sec--tight">
+    <div class="wrap stack" style="gap: 28px;">
+        <div class="notice-box" style="border-color: var(--champagne);">
+            <p class="body">Use <strong>@all-members</strong> to target everyone, or paste member emails separated by commas or new lines. Broadcast messages support <strong>{name}</strong> and <strong>{email}</strong> placeholders.</p>
+            <p class="mono" style="margin-top: 8px; color: var(--wine);">Active Member Count: {{ member_count }}</p>
+        </div>
 
-    <div class="grid">
-        <div class="form-panel">
-            <h3 class="form-title"><i class="fas fa-paper-plane" style="color:var(--gold); margin-right: 8px;"></i> Retrigger Welcome Mail</h3>
-            <p class="help-text">Choose whether to use the member's current login details or issue fresh credentials. You can also reuse the latest active WhatsApp invite or create a new one.</p>
-            <div class="section-divider"></div>
+        <div class="fgrid">
+            <div class="panel stack">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Onboarding</p>
+                <h2 class="h3">Retrigger Welcome Mail</h2>
+                <p class="small sub">Keep existing credentials or issue a fresh temporary password, and reuse or mint a 3-use WhatsApp invite.</p>
+                <hr class="rule rule--subtle" />
 
-            <form method="POST">
-                <input type="hidden" name="action" value="welcome">
+                <form method="POST" class="stack" style="gap: 16px;">
+                    <input type="hidden" name="action" value="welcome" />
 
-                <div class="form-group">
-                    <label>Target Members</label>
-                    <textarea name="targets" placeholder="@all-members or name1@domain.com, name2@domain.com" required></textarea>
-                    <div class="hint">Use @all-members for the full member base.</div>
-                </div>
-
-                <div class="form-group">
-                    <label>Login Details Mode</label>
-                    <div class="radio-row">
-                        <label class="radio-pill">
-                            <input type="radio" name="login_mode" value="existing" checked>
-                            <span>Existing login details</span>
-                        </label>
-                        <label class="radio-pill">
-                            <input type="radio" name="login_mode" value="new">
-                            <span>New login details</span>
-                        </label>
+                    <div class="field">
+                        <label for="w_targets">Target Members</label>
+                        <textarea id="w_targets" name="targets" class="inp" placeholder="@all-members or name1@domain.com, name2@domain.com" required></textarea>
+                        <span class="hint">Use @all-members for the full member base.</span>
                     </div>
-                    <div class="hint">Existing keeps the member account untouched. New resets the password and first-login flow.</div>
-                </div>
 
-                <div class="form-group">
-                    <label>WhatsApp Invite Mode</label>
-                    <div class="radio-row">
-                        <label class="radio-pill">
-                            <input type="radio" name="whatsapp_mode" value="existing" checked>
-                            <span>Existing invite</span>
-                        </label>
-                        <label class="radio-pill">
-                            <input type="radio" name="whatsapp_mode" value="new">
-                            <span>New invite</span>
-                        </label>
+                    <div class="field">
+                        <span class="lbl">Login Details Mode</span>
+                        <div class="check-grid">
+                            <label class="check-pill"><input type="radio" name="login_mode" value="existing" checked /> Existing details</label>
+                            <label class="check-pill"><input type="radio" name="login_mode" value="new" /> New details</label>
+                        </div>
+                        <span class="hint">Existing leaves password untouched; New resets password and first-login flow.</span>
                     </div>
-                    <div class="hint">Existing reuses the latest active 3-use invite if one exists. New creates a fresh invite link.</div>
-                </div>
 
-                <div class="actions">
-                    <button type="submit" class="btn-primary" style="padding: 10px 20px;">Send Welcome Mail</button>
-                </div>
-            </form>
-        </div>
+                    <div class="field">
+                        <span class="lbl">WhatsApp Invite Mode</span>
+                        <div class="check-grid">
+                            <label class="check-pill"><input type="radio" name="whatsapp_mode" value="existing" checked /> Existing invite</label>
+                            <label class="check-pill"><input type="radio" name="whatsapp_mode" value="new" /> New invite</label>
+                        </div>
+                        <span class="hint">Existing reuses the latest active invite; New generates a fresh link.</span>
+                    </div>
 
-        <div class="form-panel">
-            <h3 class="form-title"><i class="fas fa-bullhorn" style="color:var(--gold); margin-right: 8px;"></i> Member Communication Email</h3>
-            <p class="help-text">Send any update from the admin portal itself. This is useful for announcements, reminders, and membership-related messages.</p>
-            <div class="section-divider"></div>
+                    <div>
+                        <button type="submit" class="btn btn--midnight">Send Welcome Mail</button>
+                    </div>
+                </form>
+            </div>
 
-            <form method="POST" enctype="multipart/form-data">
-                <input type="hidden" name="action" value="broadcast">
+            <div class="panel stack">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Broadcast</p>
+                <h2 class="h3">Member Communication Email</h2>
+                <p class="small sub">Send announcements, reminders, and community updates directly from the portal.</p>
+                <hr class="rule rule--subtle" />
 
-                <div class="form-group">
-                    <label>Target Members</label>
-                    <textarea name="targets" placeholder="@all-members or name1@domain.com, name2@domain.com" required></textarea>
-                    <div class="hint">Use @all-members for a broadcast to everyone, or paste the required email addresses.</div>
-                </div>
+                <form method="POST" enctype="multipart/form-data" class="stack" style="gap: 16px;">
+                    <input type="hidden" name="action" value="broadcast" />
 
-                <div class="form-group">
-                    <label>Subject</label>
-                    <input type="text" name="subject" placeholder="Important update for members" required>
-                </div>
+                    <div class="field">
+                        <label for="b_targets">Target Members</label>
+                        <textarea id="b_targets" name="targets" class="inp" placeholder="@all-members or name1@domain.com, name2@domain.com" required></textarea>
+                    </div>
 
-                <div class="form-group">
-                    <label>Message Body</label>
-                    <textarea name="message_body" placeholder="Hello {name},\n\nWrite your communication here..." required></textarea>
-                    <div class="hint">Placeholders supported: {name} and {email}. URLs starting with http:// or https:// will be automatically converted to clickable links.</div>
-                </div>
+                    <div class="field">
+                        <label for="b_subj">Subject</label>
+                        <input id="b_subj" type="text" name="subject" class="inp" placeholder="Important update for members" required />
+                    </div>
 
-                <div class="form-group">
-                    <label>Attach File (Optional)</label>
-                    <input type="file" name="attachment" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.zip">
-                    <div class="hint">Upload poster, document, PDF, or any file. Max 5MB. Supported: PDF, Word, Excel, PowerPoint, Images, ZIP.</div>
-                </div>
+                    <div class="field">
+                        <label for="b_body">Message Body</label>
+                        <textarea id="b_body" name="message_body" class="inp" placeholder="Hello {name},&#10;&#10;Write your communication here..." required></textarea>
+                        <span class="hint">Supports {name} and {email}. http:// and https:// URLs become clickable links.</span>
+                    </div>
 
-                <div class="actions">
-                    <button type="submit" class="btn-primary" style="padding: 10px 20px;">Send Communication</button>
-                </div>
-            </form>
+                    <div class="field">
+                        <label for="b_att">Attach File (Optional)</label>
+                        <input id="b_att" type="file" name="attachment" class="inp" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.zip" />
+                        <span class="hint">Max 5MB. PDF, Word, Excel, PowerPoint, Images, ZIP.</span>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="btn btn--wine">Send Communication</button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
-</div>
+</section>
 {% endblock %}

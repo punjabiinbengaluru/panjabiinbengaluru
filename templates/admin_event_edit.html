@@ -1,106 +1,134 @@
 {% extends "base.html" %}
-{% block title %}Edit Event | Admin Portal{% endblock %}
+{% block title %}Edit Event — Admin Portal{% endblock %}
 
 {% block content %}
-<div class="admin-container fade-up visible">
-    <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem;">
-        <h2 class="section-title" style="font-size: 2rem;">Edit <span>Event</span></h2>
-        <a href="{{ url_for('admin_events') }}" class="btn-secondary" style="padding: 10px;">← Back to Events</a>
+<section class="dark phero" style="padding-block: 44px 52px;">
+    <div class="wrap">
+        <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
+            <div class="stack" style="gap: 8px;">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Admin Portal</p>
+                <h1 class="h2">Edit <em>Event</em></h1>
+            </div>
+            <a href="{{ url_for('admin_events') }}" class="btn btn--line-light">&larr; Back to Events</a>
+        </div>
     </div>
+</section>
 
-    <div class="form-panel" style="max-width: 800px; margin: 0 auto; background: rgba(10,15,30,0.5); padding: 2rem; border-radius: 12px; border: 1px solid var(--border);">
-        <form method="POST" enctype="multipart/form-data">
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Event Title *</label>
-                <input type="text" name="title" required value="{{ event.title }}" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
-            </div>
-            
-            <div style="display:flex; gap:10px; margin-bottom: 1.5rem;">
-                <div class="form-group" style="flex:1;">
-                    <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Date *</label>
-                    <input type="date" name="date" required value="{{ event.date if event.date else (event.event_datetime.strftime('%Y-%m-%d') if event.event_datetime else '') }}" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
-                </div>
-                <div class="form-group" style="flex:1;">
-                    <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Time *</label>
-                    <input type="time" name="time" required value="{{ event.time if event.time else (event.event_datetime.strftime('%H:%M') if event.event_datetime else '') }}" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
-                </div>
-            </div>
-            
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Location *</label>
-                <input type="text" name="location" required value="{{ event.location }}" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
+<section class="light sec sec--tight">
+    <div class="wrap wrap--narrow">
+        <form method="POST" enctype="multipart/form-data" class="panel stack" style="gap: 20px;">
+            <div class="field">
+                <label for="ee_title">Event Title <span class="req">*</span></label>
+                <input id="ee_title" type="text" name="title" class="inp" required value="{{ event.title }}" />
             </div>
 
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Registration Link (Optional)</label>
-                <input type="url" name="registration_link" value="{{ event.registration_link }}" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
-            </div>
-
-            <div style="display:flex; gap:10px; margin-bottom: 1.5rem;">
-                <div class="form-group" style="flex:1;">
-                    <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Max Capacity</label>
-                    <input type="number" name="max_capacity" value="{{ event.max_capacity }}" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
+            <div class="fgrid">
+                <div class="field">
+                    <label for="ee_date">Date <span class="req">*</span></label>
+                    <input id="ee_date" type="date" name="date" class="inp" required value="{{ event.date if event.date else (event.event_datetime.strftime('%Y-%m-%d') if event.event_datetime else '') }}" />
                 </div>
-                <div class="form-group" style="flex:1;">
-                    <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Waitlist Capacity</label>
-                    <input type="number" name="waitlist_capacity" value="{{ event.waitlist_capacity }}" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
+                <div class="field">
+                    <label for="ee_time">Time <span class="req">*</span></label>
+                    <input id="ee_time" type="time" name="time" class="inp" required value="{{ event.time if event.time else (event.event_datetime.strftime('%H:%M') if event.event_datetime else '') }}" />
                 </div>
             </div>
 
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Is this a PAID event? *</label>
-                <select name="is_paid" required style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
-                    <option value="no" {% if event.is_paid == 'no' or not event.is_paid %}selected{% endif %}>No - Free</option>
-                    <option value="yes" {% if event.is_paid == 'yes' or event.is_paid == True %}selected{% endif %}>Yes - Paid</option>
-                </select>
-            </div>
-            
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Fees Details (If Paid)</label>
-                <input type="text" name="fees_details" value="{{ event.fees_details }}" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
+            <div class="field">
+                <label for="ee_loc">Location <span class="req">*</span></label>
+                <input id="ee_loc" type="text" name="location" class="inp" required value="{{ event.location }}" />
             </div>
 
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Payment Instructions/UPI ID</label>
-                <input type="text" name="payment_details" value="{{ event.payment_details }}" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
+            <div class="field">
+                <label for="ee_link">Registration Link (Optional)</label>
+                <input id="ee_link" type="url" name="registration_link" class="inp" value="{{ event.registration_link }}" />
             </div>
 
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Require Payment Screenshot?</label>
-                <select name="require_payment_screenshot" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
-                    <option value="yes" {% if event.require_payment_screenshot == 'yes' %}selected{% endif %}>Yes</option>
-                    <option value="no" {% if event.require_payment_screenshot == 'no' %}selected{% endif %}>No</option>
-                </select>
+            <div class="fgrid">
+                <div class="field">
+                    <label for="ee_cap">Max Capacity</label>
+                    <input id="ee_cap" type="number" name="max_capacity" class="inp" value="{{ event.max_capacity }}" />
+                </div>
+                <div class="field">
+                    <label for="ee_wait">Waitlist Capacity</label>
+                    <input id="ee_wait" type="number" name="waitlist_capacity" class="inp" value="{{ event.waitlist_capacity }}" />
+                </div>
             </div>
 
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Update Banner/Poster (Optional)</label>
-                <input type="file" name="banner" accept="image/jpeg, image/png, image/webp" style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">
-                {% if event.banner_data %}
-                  <p style="font-size: 0.8rem; color:var(--text-muted); margin-top:0.5rem;">A banner is currently uploaded.</p>
+            <div class="fgrid">
+                <div class="field">
+                    <label for="ee_paid">Is this a Paid event? <span class="req">*</span></label>
+                    <select id="ee_paid" name="is_paid" class="inp" required>
+                        <option value="no" {% if event.is_paid == 'no' or not event.is_paid %}selected{% endif %}>No - Free</option>
+                        <option value="yes" {% if event.is_paid == 'yes' or event.is_paid == True %}selected{% endif %}>Yes - Paid</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="ee_ss">Require Payment Screenshot?</label>
+                    <select id="ee_ss" name="require_payment_screenshot" class="inp">
+                        <option value="yes" {% if event.require_payment_screenshot == 'yes' %}selected{% endif %}>Yes</option>
+                        <option value="no" {% if event.require_payment_screenshot == 'no' %}selected{% endif %}>No</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="fgrid">
+                <div class="field">
+                    <label for="ee_fees">Fees Details (If Paid)</label>
+                    <input id="ee_fees" type="text" name="fees_details" class="inp" value="{{ event.fees_details }}" />
+                </div>
+                <div class="field">
+                    <label for="ee_pay">Payment Method / Instructions (UPI ID)</label>
+                    <input id="ee_pay" type="text" name="payment_details" class="inp" value="{{ event.payment_details }}" />
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="ee_pay_qr">UPI QR Code Image (Optional)</label>
+                <input id="ee_pay_qr" type="file" name="payment_qr" accept="image/png, image/jpeg, image/webp" class="inp" />
+                {% if event.has_payment_qr %}
+                    <div class="stack" style="gap: 10px; margin-top: 8px;">
+                        <img src="{{ url_for('event_payment_qr', event_id=event._id) }}" alt="Current UPI Payment QR Code" style="width: 148px; height: auto; background: #fff; padding: 6px; border: 1px solid var(--line-ivory); border-radius: 10px;" />
+                        <label class="check">
+                            <input type="checkbox" name="remove_payment_qr" value="yes" />
+                            <span class="small">Remove existing UPI QR code</span>
+                        </label>
+                    </div>
                 {% endif %}
             </div>
 
-            <div class="form-group" style="margin-bottom: 2rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Description *</label>
-                <textarea name="description" rows="5" required style="width:100%; padding:0.8rem; background:rgba(0,0,0,0.2); border:1px solid var(--border); color:var(--white); border-radius:4px;">{{ event.description }}</textarea>
+            <div class="field">
+                <label for="ee_banner">Update Banner / Poster (Optional)</label>
+                <input id="ee_banner" type="file" name="banner" accept="image/jpeg, image/png, image/webp" class="inp" />
+                {% if event.has_banner or event.banner_data %}
+                    <p class="hint">A banner is currently uploaded. Uploading a new file replaces it.</p>
+                {% endif %}
             </div>
 
-            <div class="form-group" style="margin-bottom: 2rem;">
-                <label style="display:block; color:var(--gold); margin-bottom:0.5rem;">Publish For *</label>
-                <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;">
-                    <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; color:var(--white);"><input type="checkbox" name="audiences" value="bronze" {% if 'bronze' in (event.audiences or ['bronze','silver','gold','diamond']) %}checked{% endif %} style="accent-color: var(--gold);"> Bronze</label>
-                    <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; color:var(--white);"><input type="checkbox" name="audiences" value="silver" {% if 'silver' in (event.audiences or ['bronze','silver','gold','diamond']) %}checked{% endif %} style="accent-color: var(--gold);"> Silver</label>
-                    <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; color:var(--white);"><input type="checkbox" name="audiences" value="gold" {% if 'gold' in (event.audiences or ['bronze','silver','gold','diamond']) %}checked{% endif %} style="accent-color: var(--gold);"> Gold</label>
-                    <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; color:var(--white);"><input type="checkbox" name="audiences" value="diamond" {% if 'diamond' in (event.audiences or ['bronze','silver','gold','diamond']) %}checked{% endif %} style="accent-color: var(--gold);"> Diamond</label>
-                    <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; color:var(--white);"><input type="checkbox" name="audiences" value="all" {% if not event.audiences or ('bronze' in event.audiences and 'silver' in event.audiences and 'gold' in event.audiences and 'diamond' in event.audiences and 'public' not in event.audiences) %}checked{% endif %} style="accent-color: var(--gold);"> All Members</label>
-                    <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; color:var(--white);"><input type="checkbox" name="audiences" value="public" {% if 'public' in (event.audiences or []) %}checked{% endif %} style="accent-color: var(--gold);"> Public Event</label>
-                </div>
-                <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.5rem;">Public events appear on the main website and allow non-member registration.</p>
+            <div class="field">
+                <label for="ee_desc">Description <span class="req">*</span></label>
+                <textarea id="ee_desc" name="description" rows="5" class="inp" required>{{ event.description }}</textarea>
             </div>
-            
-            <button type="submit" class="btn-primary" style="width: 100%; padding: 1rem; font-size: 1.1rem; border-radius: 8px;">Save Changes</button>
+
+            {% set ev_aud = event.audiences or ['bronze', 'silver', 'gold', 'diamond'] %}
+            {% set has_all_tiers = 'bronze' in ev_aud and 'silver' in ev_aud and 'gold' in ev_aud and 'diamond' in ev_aud %}
+            <div class="field">
+                <span class="lbl">Publish For <span class="req">*</span></span>
+                <div class="check-grid" id="editPublishAudiences" data-audience-group>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="bronze" data-tier="tier" {% if 'bronze' in ev_aud and not has_all_tiers %}checked{% endif %} /> Bronze</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="silver" data-tier="tier" {% if 'silver' in ev_aud and not has_all_tiers %}checked{% endif %} /> Silver</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="gold" data-tier="tier" {% if 'gold' in ev_aud and not has_all_tiers %}checked{% endif %} /> Gold</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="diamond" data-tier="tier" {% if 'diamond' in ev_aud and not has_all_tiers %}checked{% endif %} /> Diamond</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="all" id="editAudAll" {% if has_all_tiers %}checked{% endif %} /> All Members</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="public" {% if 'public' in ev_aud %}checked{% endif %} /> Public Event</label>
+                </div>
+                <p class="hint">Public events appear on the main website and allow non-member registration.</p>
+            </div>
+
+            <div class="cta-row">
+                <button type="submit" class="btn btn--midnight">Save Changes</button>
+                <a href="{{ url_for('admin_events') }}" class="btn btn--line-dark">Cancel</a>
+            </div>
         </form>
     </div>
-</div>
+</section>
 {% endblock %}

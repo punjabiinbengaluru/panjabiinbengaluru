@@ -1,204 +1,205 @@
 {% extends "base.html" %}
-{% block title %}Event Hosting | Admin Portal{% endblock %}
-
-{% block extra_css %}
-<style>
-    .admin-container { max-width: 1200px; margin: 4rem auto; padding: 0 2rem; }
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-    .back-link { color: var(--gold); text-decoration: none; font-size: 0.9rem; }
-    
-    .events-layout { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
-    
-    .form-panel { background: rgba(10,15,30,0.5); border: 1px solid var(--border); padding: 2rem; border-radius: 8px; height: fit-content; }
-    .form-group { margin-bottom: 1rem; }
-    .form-group label { display: block; margin-bottom: 0.5rem; color: var(--gold); font-size: 0.9rem; }
-    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 6px; color: var(--white); outline: none; }
-    .form-group textarea { resize: vertical; min-height: 80px; }
-    .form-row { display: flex; gap: 15px; }
-    .form-row .form-group { flex: 1; }
-    .audience-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 0.5rem; }
-    .audience-pill { display:flex; align-items:center; gap:8px; padding:10px 12px; background: rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; color:var(--white); }
-    .audience-pill input { width:auto; accent-color: var(--gold); }
-    .audience-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top: 8px; }
-    .audience-badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:0.7rem; border:1px solid rgba(200,168,75,0.35); background:rgba(200,168,75,0.08); color:var(--gold); }
-    
-    .events-panel { display: flex; flex-direction: column; gap: 1rem; }
-    .event-card { background: rgba(10,15,30,0.5); border: 1px solid var(--border); padding: 1.5rem; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-    .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; text-transform: uppercase; font-weight: bold; }
-    .status-pending { background: rgba(245, 158, 11, 0.2); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.4); }
-    .status-live { background: rgba(16, 185, 129, 0.2); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.4); }
-</style>
-{% endblock %}
+{% block title %}Event Hosting — Admin Portal{% endblock %}
 
 {% block content %}
-<div class="admin-container fade-up visible">
-    <div class="page-header">
-        <h2 class="section-title" style="font-size: 2rem;">Event <span>Hosting</span></h2>
-        <a href="{{ url_for('admin_dashboard') }}" class="back-link">← Back to Dashboard</a>
+<section class="dark phero" style="padding-block: 44px 52px;">
+    <div class="wrap">
+        <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
+            <div class="stack" style="gap: 8px;">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Admin Portal</p>
+                <h1 class="h2">Event <em>Hosting</em></h1>
+            </div>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn--line-light">&larr; Back to Dashboard</a>
+        </div>
     </div>
+</section>
 
-    <div class="events-layout">
-        <div class="form-panel">
-            <h3 style="color:var(--white); margin-bottom: 1.5rem;">Propose New Event</h3>
-            <form method="POST" enctype="multipart/form-data">
-                <div class="form-group">
-                    <label>Event Title *</label>
-                    <input type="text" name="title" required placeholder="e.g. Startup Networking Mixer">
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Date *</label>
-                        <input type="date" name="date" required>
+<section class="light sec sec--tight">
+    <div class="wrap">
+        <div class="formwrap" style="grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px;">
+            <div class="panel stack">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Draft</p>
+                <h2 class="h3">Propose New Event</h2>
+                <form method="POST" enctype="multipart/form-data" class="stack" style="gap: 16px;">
+                    <div class="field">
+                        <label for="e_title">Event Title <span class="req">*</span></label>
+                        <input id="e_title" type="text" name="title" class="inp" required placeholder="e.g. Startup Networking Mixer" />
                     </div>
-                    <div class="form-group">
-                        <label>Time *</label>
-                        <input type="time" name="time" required>
+
+                    <div class="fgrid">
+                        <div class="field">
+                            <label for="e_date">Date <span class="req">*</span></label>
+                            <input id="e_date" type="date" name="date" class="inp" required />
+                        </div>
+                        <div class="field">
+                            <label for="e_time">Time <span class="req">*</span></label>
+                            <input id="e_time" type="time" name="time" class="inp" required />
+                        </div>
                     </div>
-                </div>
-                <div class="form-group">
-                    <label>Location *</label>
-                    <input type="text" name="location" required placeholder="e.g. Koramangala Cafe">
-                </div>
-                <div class="form-group">
-                    <label>Registration Link (Optional)</label>
-                    <input type="url" name="registration_link" placeholder="External link if applicable">
-                </div>
-                <div class="form-group">
-                    <label>Banner/Poster Image (< 3MB recommended)</label>
-                    <input type="file" name="banner" accept="image/png, image/jpeg, image/webp" style="padding: 5px;">
-                </div>
-                <div class="form-group">
-                    <label>Description *</label>
-                    <textarea name="description" required placeholder="What is this event about?"></textarea>
-                </div>
-                <div class="form-group">
-                    <label>Publish For *</label>
-                    <div class="audience-grid">
-                        <label class="audience-pill"><input type="checkbox" name="audiences" value="bronze" checked> Bronze</label>
-                        <label class="audience-pill"><input type="checkbox" name="audiences" value="silver" checked> Silver</label>
-                        <label class="audience-pill"><input type="checkbox" name="audiences" value="gold" checked> Gold</label>
-                        <label class="audience-pill"><input type="checkbox" name="audiences" value="diamond" checked> Diamond</label>
-                        <label class="audience-pill"><input type="checkbox" name="audiences" value="all"> All Members</label>
-                        <label class="audience-pill"><input type="checkbox" name="audiences" value="public"> Public Event</label>
+
+                    <div class="field">
+                        <label for="e_loc">Location <span class="req">*</span></label>
+                        <input id="e_loc" type="text" name="location" class="inp" required placeholder="e.g. Koramangala Cafe" />
                     </div>
-                    <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.5rem;">Select one or more tiers. Public events appear on the main website and allow non-member registration.</p>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Max Capacity *</label>
-                        <input type="number" name="max_capacity" required min="1" value="50">
+
+                    <div class="field">
+                        <label for="e_link">External Registration Link (Optional)</label>
+                        <input id="e_link" type="url" name="registration_link" class="inp" placeholder="https://..." />
                     </div>
-                    <div class="form-group">
-                        <label>Waitlist Capacity *</label>
-                        <input type="number" name="waitlist_capacity" required min="0" value="20">
+
+                    <div class="field">
+                        <label for="e_banner">Banner / Poster Image (&lt; 3MB recommended)</label>
+                        <input id="e_banner" type="file" name="banner" accept="image/png, image/jpeg, image/webp" class="inp" />
                     </div>
-                </div>
-                
-                <h4 style="color:var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 15px; margin-top: 10px;">Payment Details</h4>
-                <div class="form-group">
-                    <label>Is it a Paid Event?</label>
-                    <select name="is_paid" id="isPaidSelect" onchange="togglePaymentFields()">
-                        <option value="no">No, Free Event</option>
-                        <option value="yes">Yes, Paid Event</option>
-                    </select>
-                </div>
-                <div id="paymentFields" style="display: none;">
-                    <div class="form-group">
-                        <label>Fees Details</label>
-                        <input type="text" name="fees_details" placeholder="e.g. ₹500 per person">
+
+                    <div class="field">
+                        <label for="e_desc">Description <span class="req">*</span></label>
+                        <textarea id="e_desc" name="description" class="inp" required placeholder="What is this gathering about?"></textarea>
                     </div>
-                    <div class="form-group">
-                        <label>Payment Method/Instructions</label>
-                        <textarea name="payment_details" placeholder="e.g. UPI ID: punjabi@bank or GPay details"></textarea>
+
+                    <div class="field">
+                        <span class="lbl">Publish For <span class="req">*</span></span>
+                        <div class="check-grid" id="publishAudiences" data-audience-group>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="bronze" data-tier="tier" /> Bronze</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="silver" data-tier="tier" /> Silver</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="gold" data-tier="tier" /> Gold</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="diamond" data-tier="tier" /> Diamond</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="all" id="audAll" checked /> All Members</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="public" id="audPublic" checked /> Public Event</label>
+                        </div>
+                        <p class="hint">Defaults to All Members and Public Event. Select specific tiers above if you want to restrict access.</p>
                     </div>
-                    <div class="form-group">
-                        <label>Require Payment Screenshot?</label>
-                        <select name="require_payment_screenshot">
-                            <option value="yes">Yes</option>
-                            <option value="no">No</option>
+
+                    <div class="fgrid">
+                        <div class="field">
+                            <label for="e_cap">Max Capacity <span class="req">*</span></label>
+                            <input id="e_cap" type="number" name="max_capacity" class="inp" required min="1" value="50" />
+                        </div>
+                        <div class="field">
+                            <label for="e_wait">Waitlist Capacity <span class="req">*</span></label>
+                            <input id="e_wait" type="number" name="waitlist_capacity" class="inp" required min="0" value="20" />
+                        </div>
+                    </div>
+
+                    <hr class="rule rule--subtle" />
+                    <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Payment Settings</p>
+
+                    <div class="field">
+                        <label for="isPaidSelect">Is it a Paid Event?</label>
+                        <select name="is_paid" id="isPaidSelect" class="inp" onchange="togglePaymentFields()">
+                            <option value="no">No, Free Event</option>
+                            <option value="yes">Yes, Paid Event</option>
                         </select>
                     </div>
+
+                    <div id="paymentFields" class="stack" style="display: none; gap: 16px;">
+                        <div class="field">
+                            <label for="e_fees">Fees Details</label>
+                            <input id="e_fees" type="text" name="fees_details" class="inp" placeholder="e.g. ₹500 per person" />
+                        </div>
+                        <div class="field">
+                            <label for="e_pay_det">Payment Method / Instructions</label>
+                            <textarea id="e_pay_det" name="payment_details" class="inp" placeholder="e.g. UPI ID or payment instructions"></textarea>
+                        </div>
+                        <div class="field">
+                            <label for="e_pay_qr">UPI QR Code Image (Optional)</label>
+                            <input id="e_pay_qr" type="file" name="payment_qr" accept="image/png, image/jpeg, image/webp" class="inp" />
+                            <p class="hint">Upload a UPI QR image so attendees can scan and pay directly on the event page.</p>
+                        </div>
+                        <div class="field">
+                            <label for="e_req_ss">Require Payment Screenshot?</label>
+                            <select id="e_req_ss" name="require_payment_screenshot" class="inp">
+                                <option value="yes">Yes</option>
+                                <option value="no">No</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn--midnight btn--full">Submit Draft</button>
+                    <p class="hint" style="text-align: center;">Your event goes live once approved by another admin.</p>
+                </form>
+            </div>
+
+            <div class="stack" style="gap: 20px;">
+                <div>
+                    <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Directory</p>
+                    <h2 class="h3">All Events</h2>
                 </div>
-                
-                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">Submit Draft</button>
-            </form>
-            <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 1rem; text-align: center;">Note: Your event will go live once approved by another admin.</p>
-        </div>
 
-        <script>
-            function togglePaymentFields() {
-                var isPaid = document.getElementById("isPaidSelect").value;
-                document.getElementById("paymentFields").style.display = (isPaid === "yes") ? "block" : "none";
-            }
-        </script>
-
-        <div class="events-panel">
-            <h3 style="color:var(--white); margin-bottom: 0.5rem;">Event Directory</h3>
-            {% if events %}
-                {% for event in events %}
-                <div class="event-card">
-                    <div>
-                        <strong style="font-size: 1.1rem; display: block; color: var(--gold);">{{ event.title }}</strong>
-                        <span style="color: var(--text-body); font-size: 0.9rem;">{{ event.date }} | {{ event.location }}</span>
-                        <div class="audience-badges">
-                            {% for audience in event.audiences or ['bronze', 'silver', 'gold', 'diamond'] %}
-                                {% if audience == 'public' %}
-                                    <span class="audience-badge">Public</span>
+                {% if events %}
+                    {% for event in events %}
+                    <article class="panel stack" style="gap: 14px;">
+                        <div class="ev-top">
+                            <div class="stack" style="gap: 4px;">
+                                <h3 class="h4">{{ event.title }}</h3>
+                                <p class="mono" style="color: var(--text-2);">{{ event.date_str or event.date or 'TBD' }}{% if event.time_str or event.time %} &middot; {{ event.time_str or event.time }}{% endif %} &middot; {{ event.location }}</p>
+                                <p class="small sub">Hosted by: {{ event.hosted_by }}</p>
+                            </div>
+                            <div class="stack" style="align-items: flex-end; gap: 6px;">
+                                {% if event.status == 'approved' %}
+                                    <span class="st-badge st-badge--ok">Live</span>
+                                {% elif event.status == 'pending_deletion' %}
+                                    <span class="st-badge st-badge--bad">Pending Deletion</span>
+                                {% elif event.status == 'deleted' %}
+                                    <span class="st-badge st-badge--muted">Deleted</span>
                                 {% else %}
-                                    <span class="audience-badge">{{ audience|capitalize }}</span>
+                                    <span class="st-badge st-badge--warn">Pending Approval</span>
                                 {% endif %}
+                                <a href="{{ url_for('event_audit_log', event_id=event._id) }}" class="link small">Audit Log</a>
+                            </div>
+                        </div>
+
+                        <div class="badge-row">
+                            {% for audience in event.audiences or ['bronze', 'silver', 'gold', 'diamond'] %}
+                                <span class="st-badge st-badge--muted">{{ audience|capitalize }}</span>
                             {% endfor %}
                         </div>
-                        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 5px;">Hosted by: {{ event.hosted_by }}</p>
-                    </div>
-                    <div style="text-align: right;">
-                        <a href="{{ url_for('event_audit_log', event_id=event._id) }}" style="font-size: 0.8rem; color: #9ca3af; text-decoration: underline; margin-bottom: 5px; display: inline-block;">Audit Log</a><br>
-                        
-                        {% if event.status == 'approved' %}
-                            <span class="status-badge status-live" style="margin-bottom: 10px; display: inline-block;">Live</span>
-                            <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
-                                <a href="{{ url_for('admin_event_registrations', event_id=event._id) }}" class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem; text-decoration: none; border-color: var(--gold);">Registrations</a>
-                                <a href="{{ url_for('edit_event', event_id=event._id) }}" class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; text-decoration: none;">Edit Details</a>
-                                <form method="POST" action="{{ url_for('request_delete_event', event_id=event._id) }}" style="margin: 0;" onsubmit="return confirm('Request deletion for this event?');">
-                                    <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; border-color: #ef4444; color: #ef4444;">Request Deletion</button>
+
+                        <div class="cta-row">
+                            {% if event.status == 'approved' %}
+                                <a href="{{ url_for('admin_event_registrations', event_id=event._id) }}" class="btn btn--midnight btn--sm">Registrations</a>
+                                <a href="{{ url_for('edit_event', event_id=event._id) }}" class="btn btn--line-dark btn--sm">Edit Details</a>
+                                <form method="POST" action="{{ url_for('request_delete_event', event_id=event._id) }}" onsubmit="return confirm('Request deletion for this event?');">
+                                    <button type="submit" class="btn btn--danger btn--sm">Request Deletion</button>
                                 </form>
-                            </div>
-                        {% elif event.status == 'pending_deletion' %}
-                            <span class="status-badge" style="color: #ef4444; border-color: #ef4444; margin-bottom: 10px; display: inline-block;">Pending Deletion</span>
-                            <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
+                            {% elif event.status == 'pending_deletion' %}
                                 {% if event.deletion_requested_by != admin_email %}
-                                <form method="POST" action="{{ url_for('approve_delete_event', event_id=event._id) }}" style="margin: 0;">
-                                    <button class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem; background: #ef4444; border-color: #ef4444; color: #fff;">Approve Deletion</button>
-                                </form>
+                                    <form method="POST" action="{{ url_for('approve_delete_event', event_id=event._id) }}">
+                                        <button type="submit" class="btn btn--danger btn--sm">Approve Deletion</button>
+                                    </form>
                                 {% else %}
-                                <span style="font-size:0.8rem; color:var(--text-muted);">Waiting for another admin's approval to delete.</span>
+                                    <span class="hint">Waiting for another admin's approval to delete.</span>
                                 {% endif %}
-                            </div>
-                        {% elif event.status == 'deleted' %}
-                            <span class="status-badge" style="color: #6b7280; border-color: #6b7280; margin-bottom: 10px; display: inline-block;">Deleted</span>
-                        {% else %}
-                            <span class="status-badge status-pending" style="margin-bottom: 10px; display: inline-block;">Pending Approval</span>
-                            <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
-                                <a href="{{ url_for('edit_event', event_id=event._id) }}" class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; text-decoration: none; border-color: #60a5fa; color: #60a5fa;">Review / Edit</a>
+                            {% elif event.status != 'deleted' %}
+                                <a href="{{ url_for('edit_event', event_id=event._id) }}" class="btn btn--line-dark btn--sm">Review / Edit</a>
                                 {% if event.hosted_by != admin_email %}
-                                <form method="POST" action="{{ url_for('approve_event', event_id=event._id) }}" style="margin: 0;">
-                                    <button class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem;">Approve Event</button>
-                                </form>
+                                    <form method="POST" action="{{ url_for('approve_event', event_id=event._id) }}">
+                                        <button type="submit" class="btn btn--midnight btn--sm">Approve Event</button>
+                                    </form>
                                 {% endif %}
-                                <form method="POST" action="{{ url_for('request_delete_event', event_id=event._id) }}" style="margin: 0;" onsubmit="return confirm('Request deletion for this event?');">
-                                    <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; border-color: #ef4444; color: #ef4444;">Request Deletion</button>
+                                <form method="POST" action="{{ url_for('request_delete_event', event_id=event._id) }}" onsubmit="return confirm('Request deletion for this event?');">
+                                    <button type="submit" class="btn btn--danger btn--sm">Request Deletion</button>
                                 </form>
-                            </div>
-                        {% endif %}
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty">
+                        <p class="body sub">No events drafted yet.</p>
                     </div>
-                </div>
-                {% endfor %}
-            {% else %}
-                <div style="padding: 2rem; text-align: center; border: 1px dashed var(--border); border-radius: 8px;">
-                    <p style="color: var(--text-muted);">No events drafted yet.</p>
-                </div>
-            {% endif %}
+                {% endif %}
+            </div>
         </div>
     </div>
-</div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePaymentFields() {
+    var isPaid = document.getElementById("isPaidSelect").value;
+    document.getElementById("paymentFields").style.display = (isPaid === "yes") ? "flex" : "none";
+}
+</script>
 {% endblock %}

@@ -1,130 +1,114 @@
 {% extends "base.html" %}
-{% block title %}Manage Admins | Admin Portal{% endblock %}
-
-{% block extra_css %}
-<style>
-    .admin-container { max-width: 1200px; margin: 4rem auto; padding: 0 2rem; }
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-    .back-link { color: var(--gold); text-decoration: none; font-size: 0.9rem; }
-    
-    .admins-layout { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
-    
-    .form-panel { background: rgba(10,15,30,0.5); border: 1px solid var(--border); padding: 2rem; border-radius: 8px; height: fit-content; }
-    .form-group { margin-bottom: 1rem; }
-    .form-group label { display: block; margin-bottom: 0.5rem; color: var(--gold); font-size: 0.9rem; }
-    .form-group input[type="text"], .form-group input[type="email"], .form-group input[type="password"], .form-group input[type="tel"] { width: 100%; padding: 10px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 6px; color: var(--white); outline: none; }
-    .phone-inline-form { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
-    .phone-inline-form input { padding: 6px 10px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; color: var(--white); font-size: 0.85rem; width: 180px; }
-    .btn-save-phone { background: rgba(200,168,75,0.15); color: var(--gold); border: 1px solid var(--gold); padding: 6px 12px; border-radius: 4px; font-size: 0.8rem; cursor: pointer; }
-    .btn-save-phone:hover { background: rgba(200,168,75,0.25); }
-    
-    .checkbox-group { margin-bottom: 0.8rem; display: flex; align-items: center; gap: 10px; }
-    .checkbox-group input { width: 16px; height: 16px; accent-color: var(--gold); }
-    .checkbox-group span { font-size: 0.9rem; color: var(--text-body); }
-    
-    .admins-panel { display: flex; flex-direction: column; gap: 1rem; }
-    .admin-card { background: rgba(10,15,30,0.5); border: 1px solid var(--border); padding: 1.5rem; border-radius: 8px; display: flex; justify-content: space-between; align-items: flex-start; }
-    
-    .role-badge { display: inline-block; background: rgba(200,168,75,0.1); border: 1px solid var(--gold); padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; color: var(--gold); margin-right: 5px; margin-top: 5px;}
-    .btn-delete { background: rgba(239,68,68,0.1); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.4); padding: 6px 12px; border-radius: 4px; font-size: 0.8rem; cursor: pointer; transition: all 0.3s; }
-    .btn-delete:hover { background: rgba(239,68,68,0.2); }
-</style>
-{% endblock %}
+{% block title %}Manage Admins — Admin Portal{% endblock %}
 
 {% block content %}
-<div class="admin-container fade-up visible">
-    <div class="page-header">
-        <h2 class="section-title" style="font-size: 2rem;">Manage <span>Admins</span></h2>
-        <a href="{{ url_for('admin_dashboard') }}" class="back-link">← Back to Dashboard</a>
-    </div>
-
-    <div class="admins-layout">
-        <div class="form-panel">
-            <h3 style="color:var(--white); margin-bottom: 1.5rem;">Create New Admin</h3>
-            <form method="POST">
-                <input type="hidden" name="action" value="create">
-                <div class="form-group">
-                    <label>Full Name</label>
-                    <input type="text" name="name" required placeholder="John Doe">
-                </div>
-                <div class="form-group">
-                    <label>Email Address</label>
-                    <input type="email" name="email" required placeholder="john@domain.com">
-                </div>
-                <div class="form-group">
-                    <label>Phone Number</label>
-                    <input type="tel" name="phone" required placeholder="+91 9876543210">
-                </div>
-                <div class="form-group">
-                    <label>Temporary Password</label>
-                    <input type="password" name="password" required minlength="8" placeholder="Must be at least 8 chars">
-                </div>
-                
-                <h4 style="color:var(--gold); font-size:0.95rem; margin:1.5rem 0 0.8rem; border-bottom:1px solid var(--border); padding-bottom:5px;">Assign Access Rights</h4>
-                
-                <div class="checkbox-group">
-                    <input type="checkbox" id="all_access" name="all_access">
-                    <label for="all_access" style="display:inline; color:var(--white); margin:0;"><span>All Access (Super Admin)</span></label>
-                </div>
-                <div class="checkbox-group">
-                    <input type="checkbox" id="membership" name="membership_approver_rights">
-                    <label for="membership" style="display:inline; color:var(--white); margin:0;"><span>Membership Approver</span></label>
-                </div>
-                <div class="checkbox-group">
-                    <input type="checkbox" id="broadcasting" name="broadcasting_rights">
-                    <label for="broadcasting" style="display:inline; color:var(--white); margin:0;"><span>Broadcaster (Events)</span></label>
-                </div>
-
-                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1.5rem;">Create Account</button>
-            </form>
-        </div>
-
-        <div class="admins-panel">
-            <h3 style="color:var(--white); margin-bottom: 0.5rem;">Existing Administrators</h3>
-            {% if admins %}
-                {% for admin in admins %}
-                <div class="admin-card">
-                    <div>
-                        <strong style="font-size: 1.1rem; display: block; color: var(--gold);">{{ admin.name }}</strong>
-                        <span style="color: var(--text-body); font-size: 0.9rem;"><i class="fas fa-envelope" style="color:var(--text-muted);"></i> {{ admin.email }}</span>
-                        <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;">
-                            <i class="fas fa-phone"></i> {{ admin.phone if admin.phone else 'No phone number set' }}
-                        </div>
-
-                        <form method="POST" class="phone-inline-form">
-                            <input type="hidden" name="action" value="update_phone">
-                            <input type="hidden" name="admin_id" value="{{ admin._id }}">
-                            <input type="tel" name="phone" value="{{ admin.get('phone', '') }}" placeholder="+91 9876543210" required>
-                            <button type="submit" class="btn-save-phone">Save Phone</button>
-                        </form>
-                        
-                        <div style="margin-top: 8px;">
-                            {% if admin.roles.all_access %}<span class="role-badge">All Access</span>{% endif %}
-                            {% if admin.roles.membership_approver_rights %}<span class="role-badge">Membership Approver</span>{% endif %}
-                            {% if admin.roles.broadcasting_rights %}<span class="role-badge">Broadcaster</span>{% endif %}
-                        </div>
-                    </div>
-                    <div>
-                        {% if admin.email != current_admin_email %}
-                        <form method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this admin account?');">
-                            <input type="hidden" name="action" value="delete">
-                            <input type="hidden" name="admin_id" value="{{ admin._id }}">
-                            <button type="submit" class="btn-delete" title="Delete Admin">
-                                <i class="fas fa-trash-alt"></i>
-                            </button>
-                        </form>
-                        {% else %}
-                            <span style="font-size: 0.8rem; color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); padding: 4px 8px; border-radius: 4px; background: rgba(16,185,129,0.1);">You</span>
-                        {% endif %}
-                    </div>
-                </div>
-                {% endfor %}
-            {% else %}
-                <div style="padding: 2rem; text-align: center; border: 1px dashed var(--border); border-radius: 8px;">
-                    <p style="color: var(--text-muted);">No admins found.</p>
-                </div>
-            {% endif %}
+<section class="dark phero" style="padding-block: 44px 52px;">
+    <div class="wrap">
+        <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
+            <div class="stack" style="gap: 8px;">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Access Control</p>
+                <h1 class="h2">Manage <em>Admins</em></h1>
+            </div>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn--line-light">&larr; Back to Dashboard</a>
         </div>
     </div>
-</div>
+</section>
+
+<section class="light sec sec--tight">
+    <div class="wrap">
+        <div class="formwrap" style="grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 48px;">
+            <div class="panel stack">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> New Account</p>
+                <h2 class="h3">Create New Admin</h2>
+                <form method="POST" class="stack" style="gap: 16px;">
+                    <input type="hidden" name="action" value="create" />
+                    <div class="field">
+                        <label for="ma_name">Full Name</label>
+                        <input id="ma_name" type="text" name="name" class="inp" required placeholder="Gurpreet Singh" />
+                    </div>
+                    <div class="field">
+                        <label for="ma_email">Email Address</label>
+                        <input id="ma_email" type="email" name="email" class="inp" required placeholder="admin@domain.com" />
+                    </div>
+                    <div class="field">
+                        <label for="ma_phone">Phone Number</label>
+                        <input id="ma_phone" type="tel" name="phone" class="inp" required placeholder="+91 9876543210" />
+                    </div>
+                    <div class="field">
+                        <label for="ma_pwd">Temporary Password</label>
+                        <input id="ma_pwd" type="password" name="password" class="inp" required minlength="8" placeholder="At least 8 characters" />
+                    </div>
+
+                    <hr class="rule rule--subtle" />
+                    <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Assign Access Rights</p>
+
+                    <label class="check" for="all_access">
+                        <input type="checkbox" id="all_access" name="all_access" />
+                        <span>All Access (Super Admin)</span>
+                    </label>
+                    <label class="check" for="membership">
+                        <input type="checkbox" id="membership" name="membership_approver_rights" />
+                        <span>Membership Approver</span>
+                    </label>
+                    <label class="check" for="broadcasting">
+                        <input type="checkbox" id="broadcasting" name="broadcasting_rights" />
+                        <span>Broadcaster (Events)</span>
+                    </label>
+
+                    <button type="submit" class="btn btn--midnight btn--full">Create Account</button>
+                </form>
+            </div>
+
+            <div class="stack" style="gap: 20px;">
+                <div>
+                    <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Directory</p>
+                    <h2 class="h3">Existing Administrators</h2>
+                </div>
+
+                {% if admins %}
+                    {% for admin in admins %}
+                    <article class="panel stack" style="gap: 14px;">
+                        <div class="ev-top">
+                            <div class="stack" style="gap: 4px;">
+                                <h3 class="h4">{{ admin.name }}</h3>
+                                <p class="small sub">{{ admin.email }}</p>
+                                <p class="mono" style="color: var(--text-2);">{{ admin.phone if admin.phone else 'No phone number set' }}</p>
+                            </div>
+
+                            <div>
+                                {% if admin.email != current_admin_email %}
+                                <form method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this admin account?');">
+                                    <input type="hidden" name="action" value="delete" />
+                                    <input type="hidden" name="admin_id" value="{{ admin._id }}" />
+                                    <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                                </form>
+                                {% else %}
+                                <span class="st-badge st-badge--ok">You</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="badge-row">
+                            {% if admin.roles.all_access %}<span class="st-badge st-badge--warn">All Access</span>{% endif %}
+                            {% if admin.roles.membership_approver_rights %}<span class="st-badge st-badge--ok">Membership Approver</span>{% endif %}
+                            {% if admin.roles.broadcasting_rights %}<span class="st-badge st-badge--muted">Broadcaster</span>{% endif %}
+                        </div>
+
+                        <form method="POST" class="cta-row" style="gap: 10px;">
+                            <input type="hidden" name="action" value="update_phone" />
+                            <input type="hidden" name="admin_id" value="{{ admin._id }}" />
+                            <input type="tel" name="phone" class="inp" value="{{ admin.get('phone', '') }}" placeholder="+91 9876543210" required style="flex: 1 1 200px; min-height: 38px;" />
+                            <button type="submit" class="btn btn--line-dark btn--sm">Save Phone</button>
+                        </form>
+                    </article>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty">
+                        <p class="body sub">No admins found.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
 {% endblock %}

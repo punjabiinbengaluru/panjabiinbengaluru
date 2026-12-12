@@ -1,298 +1,254 @@
 {% extends 'base.html' %}
 {% block title %}Join the Club — Punjabi in Bengaluru{% endblock %}
-{% block extra_css %}
-<style>
-    .page-hero { padding:140px 2rem 100px; background:#050810; position:relative; overflow:hidden; text-align:center; }
-    .page-hero::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(200,168,75,0.15) 0%,transparent 70%); }
-    .page-hero-grid { position:absolute; inset:0; background-image:linear-gradient(rgba(200,168,75,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(200,168,75,0.04) 1px,transparent 1px); background-size:60px 60px; mask-image:radial-gradient(ellipse 80% 80% at 50% 0%,black 0%,transparent 80%); }
-    .page-hero-content { position:relative; z-index:2; max-width:800px; margin:0 auto; }
-    .page-hero h1 { font-family:'Cormorant Garamond',serif; font-size:clamp(3rem,7vw,5.5rem); font-weight:600; line-height:1.05; color:var(--white); margin-bottom:1.5rem; }
-    .page-hero h1 span { color:var(--gold); font-style:italic; }
-    .page-hero p { font-size:1.1rem; color:var(--text-body); line-height:1.8; }
-
-    /* --- Perks --- */
-    .perks-section { padding:120px 2rem 80px; background:var(--navy); }
-    .perks-container { max-width:1200px; margin:0 auto; }
-    .perks-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:28px; margin-top:70px; }
-    .perk-card { background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:20px; padding:38px 32px; position:relative; overflow:hidden; transition:all 0.4s ease; }
-    .perk-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--gradient-gold); opacity:0; transition:opacity 0.4s ease; }
-    .perk-card:hover { border-color:rgba(200,168,75,0.4); transform:translateY(-8px); box-shadow:0 20px 60px rgba(0,0,0,0.3); }
-    .perk-card:hover::before { opacity:1; }
-    .perk-icon { width:56px; height:56px; background:rgba(200,168,75,0.08); border:1px solid rgba(200,168,75,0.2); border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; color:var(--gold); margin-bottom:1.5rem; transition:all 0.4s ease; }
-    .perk-card:hover .perk-icon { background:rgba(200,168,75,0.15); box-shadow:0 8px 24px rgba(200,168,75,0.2); }
-    .perk-card h3 { font-family:'Cormorant Garamond',serif; font-size:1.4rem; color:var(--white); margin-bottom:10px; }
-    .perk-card p { color:var(--text-muted); font-size:0.85rem; line-height:1.7; }
-
-    /* --- Form Section --- */
-    .join-section { padding:80px 2rem 120px; background:var(--navy); }
-    .join-container { max-width:900px; margin:0 auto; }
-    .join-form-card { background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:28px; overflow:hidden; }
-    .join-form-header { padding:40px 50px; background:rgba(200,168,75,0.04); border-bottom:1px solid var(--border); position:relative; text-align:center; }
-    .join-form-header::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--gradient-gold); }
-    .join-form-header h2 { font-family:'Cormorant Garamond',serif; font-size:2.2rem; color:var(--white); margin-bottom:8px; }
-    .join-form-header h2 span { color:var(--gold); font-style:italic; }
-    .join-form-header p { color:var(--text-muted); font-size:0.9rem; }
-    .join-form { padding:50px; }
-    .form-section-label { font-size:0.7rem; color:var(--gold); text-transform:uppercase; letter-spacing:2px; font-weight:700; margin-bottom:20px; display:flex; align-items:center; gap:10px; }
-    .form-section-label::after { content:''; flex:1; height:1px; background:rgba(200,168,75,0.15); }
-    .form-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
-    .form-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
-    .form-group { margin-bottom:22px; }
-    .form-label { display:block; font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.2px; margin-bottom:8px; }
-    .form-input, .form-select, .form-textarea { width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:14px 18px; color:var(--white); font-size:0.9rem; font-family:'Inter',sans-serif; transition:all 0.3s ease; box-sizing:border-box; }
-    .form-input:focus, .form-select:focus, .form-textarea:focus { outline:none; border-color:var(--gold); background:rgba(200,168,75,0.04); box-shadow:0 0 0 3px rgba(200,168,75,0.08); }
-    .form-input::placeholder, .form-textarea::placeholder { color:rgba(255,255,255,0.25); }
-    .form-select { appearance:none; cursor:pointer; }
-    .form-select option { background:#0A0F1E; }
-    .form-textarea { resize:vertical; min-height:110px; }
-    .form-divider { height:1px; background:var(--border); margin:30px 0; }
-    .checkbox-group { display:flex; align-items:flex-start; gap:14px; }
-    .checkbox-group input[type="checkbox"] { width:20px; height:20px; min-width:20px; margin-top:2px; accent-color:var(--gold); cursor:pointer; }
-    .checkbox-group label { color:var(--text-muted); font-size:0.85rem; line-height:1.6; cursor:pointer; }
-    .checkbox-group label a { color:var(--gold); text-decoration:none; }
-    .form-submit { margin-top:30px; text-align:center; }
-    .form-submit .btn-primary { padding:18px 48px; font-size:1rem; gap:12px; }
-    .form-note { text-align:center; margin-top:16px; color:var(--text-muted); font-size:0.8rem; }
-
-    @media(max-width:1024px){ .perks-grid{grid-template-columns:1fr 1fr;} .form-row-3{grid-template-columns:1fr 1fr;} }
-    @media(max-width:768px){ .perks-grid{grid-template-columns:1fr;} .form-row-2,.form-row-3{grid-template-columns:1fr;} .join-form{padding:24px;} .join-form-header{padding:30px 24px;} }
-</style>
-{% endblock %}
 
 {% block content %}
-<section class="page-hero">
-    <div class="page-hero-grid"></div>
-    <div class="page-hero-content">
-        <div class="section-badge" style="display:inline-flex;margin-bottom:1.5rem;"><i class="fas fa-crown"></i> Exclusive Membership</div>
-        <h1>Join the <span>Inner Circle</span><br>of PIB</h1>
-        <div class="gold-divider center"></div>
-        <p>Your Punjabi tribe in Bangalore is waiting. Apply for membership and become part of something extraordinary.</p>
-    </div>
-</section>
-
-<section class="perks-section">
-    <div class="perks-container">
-        <div style="text-align:center;" class="fade-up">
-            <div class="section-badge" style="display:inline-flex;"><i class="fas fa-gem"></i> Member Benefits</div>
-            <h2 class="section-title">What You Get as a<br><span>PIB Member</span></h2>
-            <div class="gold-divider center"></div>
-            <p class="section-subtitle" style="margin:0 auto;">Membership is more than a label — it's access to a curated world of experiences, people, and opportunities.</p>
-        </div>
-        <div class="perks-grid fade-up">
-            <div class="perk-card">
-                <div class="perk-icon"><i class="fas fa-calendar-star"></i></div>
-                <h3>Exclusive Events</h3>
-                <p>Priority access to rooftop dinners, cultural nights, and members-only gatherings you won't find anywhere else.</p>
-            </div>
-            <div class="perk-card">
-                <div class="perk-icon"><i class="fas fa-network-wired"></i></div>
-                <h3>Elite Networking</h3>
-                <p>Connect with 900+ ambitious Punjabis across Bangalore — founders, CXOs, creatives, and professionals.</p>
-            </div>
-            <div class="perk-card">
-                <div class="perk-icon"><i class="fas fa-rocket"></i></div>
-                <h3>Career Opportunities</h3>
-                <p>Referrals, job leads, and career talk sessions from community members who've built remarkable careers.</p>
-            </div>
-            <div class="perk-card">
-                <div class="perk-icon"><i class="fas fa-plane"></i></div>
-                <h3>Community Trips</h3>
-                <p>Curated group getaways to hill stations, beaches, and heritage destinations with your PIB family.</p>
-            </div>
-            <div class="perk-card">
-                <div class="perk-icon"><i class="fas fa-dharmachakra"></i></div>
-                <h3>Cultural Celebrations</h3>
-                <p>From Baisakhi to Lohri — we celebrate every Punjabi festival with the warmth and grandeur it deserves.</p>
-            </div>
-            <div class="perk-card">
-                <div class="perk-icon"><i class="fas fa-user-tie"></i></div>
-                <h3>Founder Access</h3>
-                <p>Direct access to the founding team and inner circle. Real conversations, not just social media handles.</p>
-            </div>
+<section class="dark phero">
+    <div class="wrap">
+        <div class="stack">
+            <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Membership</p>
+            <h1 class="h1">Join the <em>community</em>.</h1>
+            <p class="lead sub">Your Punjabi circle in Bengaluru is waiting. Submit your application below — our founding team reviews each one personally within 5–7 business days.</p>
         </div>
     </div>
 </section>
 
-<section class="join-section">
-    <div class="join-container">
-        <div class="join-form-card fade-up">
-            <div class="join-form-header">
-                <h2>Membership <span>Application</span></h2>
-                <p>Fill in your details below. Applications are reviewed within 5–7 business days.</p>
-            </div>
-            <form class="join-form" method="POST" action="{{ url_for('join') }}">
-                <div class="form-section-label"><i class="fas fa-user"></i> Personal Details</div>
-                <div class="form-row-2">
-                    <div class="form-group">
-                        <label class="form-label">Full Name *</label>
-                        <input type="text" name="name" class="form-input" placeholder="Gurpreet Singh" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Age *</label>
-                        <input type="number" name="age" class="form-input" placeholder="28" min="18" max="70" required>
-                    </div>
-                </div>
-                <div class="form-row-2">
-                    <div class="form-group">
-                        <label class="form-label">Email Address *</label>
-                        <input type="email" name="email" class="form-input" placeholder="gurpreet@email.com" required>
-                    </div>
-                    <div class="form-group" id="phone-group">
-                        <label class="form-label">Phone Number *</label>
-                        <input type="tel" name="phone" id="phone-input" class="form-input"
-                               placeholder="+91 98765 43210"
-                               pattern="^(\+91|91|0)?[6-9]\d{9}$"
-                               maxlength="15"
-                               inputmode="tel"
-                               required>
-                        <span id="phone-error" style="display:none;color:#FCA5A5;font-size:0.75rem;margin-top:6px;display:none;"><i class="fas fa-exclamation-circle" style="margin-right:4px;"></i>Enter a valid Indian mobile number (e.g. 9876543210 or +91 98765 43210)</span>
-                    </div>
-                </div>
-                <p class="form-note" style="text-align:left;margin:0 0 18px;">If you already used the same email, phone number, or WhatsApp number in a previous application, you can submit this form again with the same details.</p>
-                
-                <div class="form-row-2">
-                    <div class="form-group">
-                        <label class="form-label">Already a member of PIB Whatsapp Community? *</label>
-                        <select name="is_wa_member" id="is_wa_member" class="form-select" required>
-                            <option value="" disabled selected>Select an option</option>
-                            <option value="yes">Yes</option>
-                            <option value="no">No</option>
-                        </select>
-                    </div>
-                    <div class="form-group" id="wa-number-group" style="display: none;">
-                        <label class="form-label">Registered WhatsApp Number *</label>
-                        <input type="tel" name="wa_number" id="wa_number" class="form-input" placeholder="e.g. +91 9876543210">
-                    </div>
-                </div>
+<section class="tile sec sec--tight">
+    <div class="wrap">
+        <div class="stack" style="margin-bottom: 32px;">
+            <p class="eyebrow"><span class="dia" aria-hidden="true"></span> What You Receive</p>
+            <h2 class="h2">Designed around <em>real connection</em>.</h2>
+        </div>
 
-                <div class="form-divider"></div>
-                <div class="form-section-label"><i class="fas fa-briefcase"></i> Professional Details</div>
-                <div class="form-row-2">
-                    <div class="form-group">
-                        <label class="form-label">Profession / Role *</label>
-                        <input type="text" name="profession" class="form-input" placeholder="Software Engineer, Founder, etc." required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Company / Organisation *</label>
-                        <input type="text" name="company" class="form-input" placeholder="Your company name" required>
-                    </div>
+        <ul class="bgrid">
+            <li>
+                <span class="dia" aria-hidden="true"></span>
+                <div>
+                    <span class="bt">Curated Gatherings</span>
+                    <span class="bd">Priority invitations to game nights, dinners, and members-only rooms across Bengaluru.</span>
                 </div>
-                <div class="form-row-2">
-                    <div class="form-group">
-                        <label class="form-label">Area in Bangalore *</label>
-                        <input type="text" name="area" class="form-input" placeholder="Koramangala, Indiranagar, etc." required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">How did you hear about us? *</label>
-                        <select name="source" class="form-select" required>
-                            <option value="" disabled selected>Select an option</option>
-                            <option value="instagram">Instagram</option>
-                            <option value="friend">Friend / Referral</option>
-                            <option value="event">Attended an Event</option>
-                            <option value="google">Google Search</option>
-                            <option value="linkedin">LinkedIn</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
+            </li>
+            <li>
+                <span class="dia" aria-hidden="true"></span>
+                <div>
+                    <span class="bt">900+ Peers</span>
+                    <span class="bd">Connect with founders, engineers, creatives, operators, and students across the city.</span>
                 </div>
-                
-                <div class="form-divider"></div>
-                <div class="form-section-label"><i class="fas fa-briefcase"></i> Professional Profile</div>
-                
-                <div class="form-group">
-                    <label class="form-label">Profile Overview *</label>
-                    <textarea name="profile_overview" class="form-textarea" placeholder="Provide a brief overview of your professional background..." required></textarea>
+            </li>
+            <li>
+                <span class="dia" aria-hidden="true"></span>
+                <div>
+                    <span class="bt">Founder Sessions</span>
+                    <span class="bd">Honest conversations and practical career or business insights without stage fluff.</span>
                 </div>
+            </li>
+            <li>
+                <span class="dia" aria-hidden="true"></span>
+                <div>
+                    <span class="bt">Community Trips</span>
+                    <span class="bd">Small-group weekend escapes to Wayanad, Coorg, and coastal trails.</span>
+                </div>
+            </li>
+            <li>
+                <span class="dia" aria-hidden="true"></span>
+                <div>
+                    <span class="bt">Cultural Evenings</span>
+                    <span class="bd">From Lohri to Baisakhi — celebrating Punjabi warmth right here in Bengaluru.</span>
+                </div>
+            </li>
+            <li>
+                <span class="dia" aria-hidden="true"></span>
+                <div>
+                    <span class="bt">Member Portal</span>
+                    <span class="bd">Your shareable PIB profile, event RSVP tracking, and private WhatsApp access.</span>
+                </div>
+            </li>
+        </ul>
+    </div>
+</section>
 
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label">Career Aspirations *</label>
-                        <input type="text" name="career_aspiration" class="form-input" placeholder="e.g., Software Engineer, VP Sales" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Top 5 Skills (Comma separated) *</label>
-                        <input type="text" name="skills" class="form-input" placeholder="e.g., Python, Sales, Marketing, Design, Leadership" required>
-                    </div>
-                </div>
+<section class="light sec">
+    <div class="wrap">
+        <div class="formwrap">
+            <aside class="formaside">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Application</p>
+                <h2 class="h2">Tell us a bit <em>about you</em>.</h2>
+                <p class="body sub">Applications are reviewed personally by the PIB team. Your details stay private and are used solely for membership review and your member profile.</p>
+                <hr class="rule" />
+                <p class="small sub">Already used your email, phone, or WhatsApp number on a previous submission? You can re-submit with the same details to update your application.</p>
+                <p class="small sub">Already approved? <a href="{{ url_for('login') }}" class="link">Sign in to Member Portal &rarr;</a></p>
+            </aside>
 
-                <div class="form-grid" style="grid-template-columns: 1fr 1fr 1fr;">
-                    <div class="form-group">
-                        <label class="form-label">Are you a Founder? *</label>
-                        <select name="is_founder" class="form-select" required>
-                            <option value="" disabled selected>Select</option>
-                            <option value="yes">Yes</option>
-                            <option value="no">No</option>
-                        </select>
+            <form method="POST" action="{{ url_for('join') }}" id="joinForm">
+                <fieldset class="fgroup">
+                    <legend><h3>01 &middot; Personal Details</h3></legend>
+                    <div class="fgrid">
+                        <div class="field">
+                            <label for="j_name">Full Name <span class="req">*</span></label>
+                            <input id="j_name" type="text" name="name" class="inp" placeholder="Gurpreet Singh" required />
+                        </div>
+                        <div class="field">
+                            <label for="j_age">Age <span class="req">*</span></label>
+                            <input id="j_age" type="number" name="age" class="inp" placeholder="28" min="18" max="70" required />
+                        </div>
+                        <div class="field">
+                            <label for="j_email">Email Address <span class="req">*</span></label>
+                            <input id="j_email" type="email" name="email" class="inp" placeholder="gurpreet@email.com" required />
+                        </div>
+                        <div class="field">
+                            <label for="phone-input">Phone Number <span class="req">*</span></label>
+                            <input type="tel" name="phone" id="phone-input" class="inp"
+                                   placeholder="+91 98765 43210"
+                                   pattern="^(\+91|91|0)?[6-9]\d{9}$"
+                                   maxlength="15"
+                                   inputmode="tel"
+                                   required />
+                            <span id="phone-error" class="err-msg">Enter a valid Indian mobile number (e.g. 9876543210 or +91 98765 43210).</span>
+                        </div>
+                        <div class="field">
+                            <label for="is_wa_member">Already in PIB WhatsApp Community? <span class="req">*</span></label>
+                            <select name="is_wa_member" id="is_wa_member" class="inp" required>
+                                <option value="" disabled selected>Select an option</option>
+                                <option value="yes">Yes</option>
+                                <option value="no">No</option>
+                            </select>
+                        </div>
+                        <div class="field" id="wa-number-group" style="display: none;">
+                            <label for="wa_number">Registered WhatsApp Number <span class="req">*</span></label>
+                            <input type="tel" name="wa_number" id="wa_number" class="inp" placeholder="e.g. +91 9876543210" />
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">Are you an Entrepreneur? *</label>
-                        <select name="is_entrepreneur" class="form-select" required>
-                            <option value="" disabled selected>Select</option>
-                            <option value="yes">Yes</option>
-                            <option value="no">No</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Are you an Angel/Seed Investor? *</label>
-                        <select name="is_investor" class="form-select" required>
-                            <option value="" disabled selected>Select</option>
-                            <option value="yes">Yes</option>
-                            <option value="no">No</option>
-                        </select>
-                    </div>
-                </div>
+                </fieldset>
 
-                <div class="form-divider"></div>
-                <div class="form-section-label"><i class="fas fa-link"></i> Social Links</div>
+                <fieldset class="fgroup">
+                    <legend><h3>02 &middot; Bengaluru &amp; Work</h3></legend>
+                    <div class="fgrid">
+                        <div class="field">
+                            <label for="j_prof">Profession / Role <span class="req">*</span></label>
+                            <input id="j_prof" type="text" name="profession" class="inp" placeholder="Software Engineer, Founder, etc." required />
+                        </div>
+                        <div class="field">
+                            <label for="j_comp">Company / Organisation <span class="req">*</span></label>
+                            <input id="j_comp" type="text" name="company" class="inp" placeholder="Your company name" required />
+                        </div>
+                        <div class="field">
+                            <label for="j_area">Area in Bengaluru <span class="req">*</span></label>
+                            <input id="j_area" type="text" name="area" class="inp" placeholder="Koramangala, Indiranagar, etc." required />
+                        </div>
+                        <div class="field">
+                            <label for="j_source">How did you hear about us? <span class="req">*</span></label>
+                            <select id="j_source" name="source" class="inp" required>
+                                <option value="" disabled selected>Select an option</option>
+                                <option value="instagram">Instagram</option>
+                                <option value="friend">Friend / Referral</option>
+                                <option value="event">Attended an Event</option>
+                                <option value="google">Google Search</option>
+                                <option value="linkedin">LinkedIn</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                </fieldset>
 
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label">LinkedIn URL *</label>
-                        <input type="url" name="linkedin_url" class="form-input" placeholder="https://linkedin.com/in/username" required>
+                <fieldset class="fgroup">
+                    <legend><h3>03 &middot; Professional Profile</h3></legend>
+                    <div class="fgrid">
+                        <div class="field span2">
+                            <label for="j_overview">Profile Overview <span class="req">*</span></label>
+                            <textarea id="j_overview" name="profile_overview" class="inp" placeholder="Provide a brief overview of your professional background..." required></textarea>
+                        </div>
+                        <div class="field">
+                            <label for="j_asp">Career Aspirations <span class="req">*</span></label>
+                            <input id="j_asp" type="text" name="career_aspiration" class="inp" placeholder="e.g., Product Lead, Building a SaaS" required />
+                        </div>
+                        <div class="field">
+                            <label for="j_skills">Top 5 Skills (Comma separated) <span class="req">*</span></label>
+                            <input id="j_skills" type="text" name="skills" class="inp" placeholder="e.g., Python, Sales, Design, Leadership" required />
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">Instagram URL</label>
-                        <input type="url" name="instagram_url" class="form-input" placeholder="https://instagram.com/username">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Facebook URL</label>
-                        <input type="url" name="facebook_url" class="form-input" placeholder="https://facebook.com/username">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Twitter/X URL</label>
-                        <input type="url" name="twitter_url" class="form-input" placeholder="https://twitter.com/username">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">GitHub URL</label>
-                        <input type="url" name="github_url" class="form-input" placeholder="https://github.com/username">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Kaggle URL</label>
-                        <input type="url" name="kaggle_url" class="form-input" placeholder="https://kaggle.com/username">
-                    </div>
-                    <div class="form-group" style="grid-column: span 2;">
-                        <label class="form-label">Other Portfolio/Link</label>
-                        <input type="url" name="other_link" class="form-input" placeholder="https://yourwebsite.com">
-                    </div>
-                </div>
 
-<div class="form-divider"></div>
-                <div class="form-section-label"><i class="fas fa-pen"></i> A Little About You</div>
-                <div class="form-group">
-                    <label class="form-label">Why do you want to join PIB? *</label>
-                    <textarea name="reason" class="form-textarea" placeholder="Tell us a little about yourself and what you're hoping to get from the community..." required></textarea>
-                </div>
-                <div class="form-divider"></div>
-                <div class="form-group">
-                    <div class="checkbox-group">
-                        <input type="checkbox" id="terms" name="terms" required>
-                        <label for="terms">I confirm that I have Punjabi roots and am currently living in Bangalore. I agree to the <a href="#">community guidelines</a> and understand that membership is subject to approval by the PIB founding team.</label>
+                    <div class="fgrid fgrid--3" style="margin-top: 20px;">
+                        <div class="field">
+                            <label for="j_founder">Are you a Founder? <span class="req">*</span></label>
+                            <select id="j_founder" name="is_founder" class="inp" required>
+                                <option value="" disabled selected>Select</option>
+                                <option value="yes">Yes</option>
+                                <option value="no">No</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="j_ent">Are you an Entrepreneur? <span class="req">*</span></label>
+                            <select id="j_ent" name="is_entrepreneur" class="inp" required>
+                                <option value="" disabled selected>Select</option>
+                                <option value="yes">Yes</option>
+                                <option value="no">No</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="j_inv">Angel / Seed Investor? <span class="req">*</span></label>
+                            <select id="j_inv" name="is_investor" class="inp" required>
+                                <option value="" disabled selected>Select</option>
+                                <option value="yes">Yes</option>
+                                <option value="no">No</option>
+                            </select>
+                        </div>
                     </div>
-                </div>
-                <div class="form-submit">
-                    <button type="submit" class="btn-primary"><i class="fas fa-crown"></i> Submit Application</button>
-                </div>
-                <p class="form-note"><i class="fas fa-lock" style="color:var(--gold);margin-right:6px;"></i>Your information is private and will only be used for membership review.</p>
+                </fieldset>
+
+                <fieldset class="fgroup">
+                    <legend><h3>04 &middot; Social Links</h3></legend>
+                    <p class="hint" style="margin-bottom: 18px;">Provide at least one of LinkedIn, Instagram, Facebook, or Twitter / X <span class="req">*</span> (one or more is fine).</p>
+                    <div class="fgrid">
+                        <div class="field">
+                            <label for="j_li">LinkedIn URL</label>
+                            <input id="j_li" type="url" name="linkedin_url" class="inp" placeholder="https://linkedin.com/in/username" />
+                        </div>
+                        <div class="field">
+                            <label for="j_ig">Instagram URL</label>
+                            <input id="j_ig" type="url" name="instagram_url" class="inp" placeholder="https://instagram.com/username" />
+                        </div>
+                        <div class="field">
+                            <label for="j_fb">Facebook URL</label>
+                            <input id="j_fb" type="url" name="facebook_url" class="inp" placeholder="https://facebook.com/username" />
+                        </div>
+                        <div class="field">
+                            <label for="j_tw">Twitter / X URL</label>
+                            <input id="j_tw" type="url" name="twitter_url" class="inp" placeholder="https://twitter.com/username" />
+                        </div>
+                        <div class="field">
+                            <label for="j_gh">GitHub URL</label>
+                            <input id="j_gh" type="url" name="github_url" class="inp" placeholder="https://github.com/username" />
+                        </div>
+                        <div class="field">
+                            <label for="j_kg">Kaggle URL</label>
+                            <input id="j_kg" type="url" name="kaggle_url" class="inp" placeholder="https://kaggle.com/username" />
+                        </div>
+                        <div class="field span2">
+                            <label for="j_other">Other Portfolio / Link</label>
+                            <input id="j_other" type="url" name="other_link" class="inp" placeholder="https://yourwebsite.com" />
+                        </div>
+                    </div>
+                    <span id="social-error" class="err-msg" style="margin-top: 12px;">Please provide at least one social media link: LinkedIn, Instagram, Facebook, or Twitter / X.</span>
+                </fieldset>
+
+                <fieldset class="fgroup">
+                    <legend><h3>05 &middot; A Little About You</h3></legend>
+                    <div class="stack">
+                        <div class="field">
+                            <label for="j_reason">Why do you want to join PIB? <span class="req">*</span></label>
+                            <textarea id="j_reason" name="reason" class="inp" placeholder="Tell us a little about yourself and what you are hoping to find in the community..." required></textarea>
+                        </div>
+
+                        <label class="check" for="terms">
+                            <input type="checkbox" id="terms" name="terms" required />
+                            <span>I confirm that I have Punjabi roots and am currently living in Bengaluru. I agree to the community guidelines and understand that membership is subject to approval by the PIB founding team.</span>
+                        </label>
+
+                        <div>
+                            <button type="submit" class="btn btn--midnight">Submit Application</button>
+                        </div>
+                        <p class="hint">Your information stays private and is only used for membership review.</p>
+                    </div>
+                </fieldset>
             </form>
         </div>
     </div>
@@ -302,49 +258,78 @@
 {% block extra_js %}
 <script>
 (function () {
-    const input = document.getElementById('phone-input');
-    const error = document.getElementById('phone-error');
-    // Valid Indian mobile: optional +91/91/0 prefix, then digit 6-9, then 9 more digits
-    const indianPhone = /^(\+91|91|0)?[6-9]\d{9}$/;
+    var input = document.getElementById('phone-input');
+    var error = document.getElementById('phone-error');
+    var indianPhone = /^(\+91|91|0)?[6-9]\d{9}$/;
 
     function validate() {
-        const val = input.value.replace(/[\s\-]/g, '');
-        const ok  = indianPhone.test(val);
-        error.style.display     = (ok || val === '') ? 'none' : 'block';
-        input.style.borderColor = (ok || val === '') ? '' : 'rgba(239,68,68,0.7)';
-        input.style.boxShadow   = (ok || val === '') ? '' : '0 0 0 3px rgba(239,68,68,0.1)';
+        var val = input.value.replace(/[\s\-]/g, '');
+        var ok = indianPhone.test(val);
+        error.style.display = (ok || val === '') ? 'none' : 'block';
+        input.style.borderColor = (ok || val === '') ? '' : 'var(--wine)';
         return ok;
     }
 
     input.addEventListener('input', validate);
-    input.addEventListener('blur',  validate);
+    input.addEventListener('blur', validate);
 
-    // Block form submit if phone is invalid
+    var socialIds = ['j_li', 'j_ig', 'j_fb', 'j_tw'];
+    var socialInputs = socialIds.map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    var socialError = document.getElementById('social-error');
+
+    function validateSocial(showError) {
+        var hasAnySocial = socialInputs.some(function (el) { return el.value.trim().length > 0; });
+        if (hasAnySocial) {
+            if (socialError) socialError.style.display = 'none';
+            socialInputs.forEach(function (el) { el.style.borderColor = ''; });
+            return true;
+        }
+        if (showError && socialError) {
+            socialError.style.display = 'block';
+            socialInputs.forEach(function (el) { el.style.borderColor = 'var(--wine)'; });
+        }
+        return false;
+    }
+
+    socialInputs.forEach(function (el) {
+        el.addEventListener('input', function () {
+            if (socialInputs.some(function (item) { return item.value.trim().length > 0; })) {
+                validateSocial(false);
+            }
+        });
+    });
+
     input.closest('form').addEventListener('submit', function (e) {
         if (!validate()) {
             e.preventDefault();
             error.style.display = 'block';
             input.focus();
             input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+        if (!validateSocial(true)) {
+            e.preventDefault();
+            if (socialInputs[0]) {
+                socialInputs[0].focus();
+                socialInputs[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
         }
     });
 
-    // Toggle WhatsApp Number field visibility based on community membership
-    const waSelect = document.getElementById('is_wa_member');
-    const waNumberGroup = document.getElementById('wa-number-group');
-    const waNumberInput = document.getElementById('wa_number');
+    var waSelect = document.getElementById('is_wa_member');
+    var waNumberGroup = document.getElementById('wa-number-group');
+    var waNumberInput = document.getElementById('wa_number');
 
-    waSelect.addEventListener('change', function() {
+    waSelect.addEventListener('change', function () {
         if (this.value === 'yes') {
-            waNumberGroup.style.display = 'block';
+            waNumberGroup.style.display = 'flex';
             waNumberInput.setAttribute('required', 'required');
         } else {
             waNumberGroup.style.display = 'none';
             waNumberInput.removeAttribute('required');
-            waNumberInput.value = ''; // clear on hide
+            waNumberInput.value = '';
         }
     });
-
 })();
 </script>
 {% endblock %}
