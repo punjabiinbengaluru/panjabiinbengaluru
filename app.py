@@ -39,12 +39,50 @@ load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "panjabi-in-bengaluru-secret-2024")
 
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+_static_hash_cache = {}
+_static_hash_lock = threading.Lock()
+
+
+def _get_static_asset_hash(filename):
+    """Return a short content hash for a file inside static/, cached by mtime."""
+    if not filename:
+        return None
+    full_path = os.path.abspath(os.path.join(STATIC_DIR, filename))
+    if not full_path.startswith(STATIC_DIR + os.sep) or not os.path.isfile(full_path):
+        return None
+    try:
+        mtime_ns = os.stat(full_path).st_mtime_ns
+    except OSError:
+        return None
+    with _static_hash_lock:
+        cached = _static_hash_cache.get(filename)
+        if cached and cached[0] == mtime_ns:
+            return cached[1]
+    try:
+        with open(full_path, "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()[:8]
+    except OSError:
+        return None
+    with _static_hash_lock:
+        _static_hash_cache[filename] = (mtime_ns, digest)
+    return digest
+
+
+@app.url_defaults
+def add_static_asset_version(endpoint, values):
+    """Append a content hash query parameter to static URLs to bust stale browser caches."""
+    if endpoint == "static" and "filename" in values and "v" not in values:
+        asset_hash = _get_static_asset_hash(values["filename"])
+        if asset_hash:
+            values["v"] = asset_hash
+
+
 if WhiteNoise is not None:
-    static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
-    os.makedirs(static_dir, exist_ok=True)
+    os.makedirs(STATIC_DIR, exist_ok=True)
     app.wsgi_app = WhiteNoise(
         app.wsgi_app,
-        root=static_dir,
+        root=STATIC_DIR,
         prefix="static/",
         max_age=31536000,
     )
