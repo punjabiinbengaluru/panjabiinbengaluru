@@ -33,6 +33,33 @@
                 <span class="kpi-val">{{ registrations|selectattr('status', 'equalto', 'waitlisted')|list|length }} / {{ event.waitlist_capacity }}</span>
                 <span class="kpi-lbl">Waitlisted</span>
             </div>
+            <div class="kpi-box">
+                <span class="kpi-val" id="checkedInKpi">{{ registrations|selectattr('checked_in', 'equalto', True)|list|length }}</span>
+                <span class="kpi-lbl">Checked In</span>
+            </div>
+        </div>
+
+        <div class="panel stack" style="margin-bottom: 24px; gap: 16px;">
+            <div class="portal-head" style="border-bottom: 0; padding-bottom: 0; margin-bottom: 0;">
+                <div class="stack" style="gap: 4px;">
+                    <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Door Check-In</p>
+                    <h2 class="h4">Scan Attendee QR Pass</h2>
+                </div>
+                <div class="cta-row" style="gap: 10px;">
+                    <button type="button" class="btn btn--midnight btn--sm" id="startScanBtn" onclick="startQrScanner()">Open Camera Scanner</button>
+                    <button type="button" class="btn btn--line-dark btn--sm" id="stopScanBtn" onclick="stopQrScanner()" style="display: none;">Stop Camera</button>
+                </div>
+            </div>
+
+            <video id="qrVideo" playsinline muted style="display: none; width: 100%; max-width: 380px; border-radius: 12px; border: 1px solid var(--line-ivory); background: #000;"></video>
+            <canvas id="qrCanvas" hidden></canvas>
+
+            <form id="manualCheckinForm" data-no-preloader="true" onsubmit="return submitCheckinToken(event);" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+                <input id="manualTokenInput" type="text" class="inp" placeholder="Scan QR or enter 8-char pass code / QR URL..." style="flex: 1 1 260px;" required />
+                <button type="submit" class="btn btn--sage">Mark Checked In</button>
+            </form>
+
+            <div id="scanStatusBanner" class="notice-box" style="display: none;" role="status" aria-live="polite"></div>
         </div>
 
         <div class="field" style="margin-bottom: 20px;">
@@ -53,14 +80,17 @@
                 </thead>
                 <tbody>
                     {% for reg in registrations|sort(attribute='timestamp') %}
-                    <tr>
+                    <tr data-reg-id="{{ reg.id }}">
                         <td>
                             <strong>{{ reg.name }}</strong>
                             <div class="small sub">{{ reg.email }}</div>
                             <div class="small sub">{{ reg.phone }}</div>
+                            {% if reg.checkin_token %}
+                                <div class="mono" style="margin-top: 4px; color: var(--wine);">Pass: {{ reg.checkin_token[:8].upper() }}</div>
+                            {% endif %}
                         </td>
                         <td class="mono" style="color: var(--text-2);">{{ reg.timestamp.strftime('%Y-%m-%d %H:%M') if reg.timestamp else 'N/A' }}</td>
-                        <td>
+                        <td data-reg-status-cell>
                             {% if reg.status == 'approved' %}
                                 <span class="st-badge st-badge--ok">Approved</span>
                             {% elif reg.status == 'pending' %}
@@ -74,7 +104,7 @@
                             {% endif %}
 
                             {% if reg.checked_in %}
-                                <div class="small" style="margin-top: 6px; font-weight: 600;">Checked In</div>
+                                <div class="small checked-in-label" style="margin-top: 6px; font-weight: 600; color: var(--midnight);">Checked In</div>
                             {% endif %}
                             {% if reg.status == 'rejected' and reg.rejection_reason %}
                                 <div class="small" style="margin-top: 6px; color: var(--wine);">Reason: {{ reg.rejection_reason }}</div>
@@ -87,7 +117,7 @@
                                 <span class="small sub">&mdash;</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td data-reg-actions-cell>
                             <div class="cta-row" style="gap: 8px;">
                                 {% if reg.status == 'pending' %}
                                 <form method="POST" onsubmit="return confirm('Approve registration?');">
@@ -98,7 +128,7 @@
                                 {% endif %}
 
                                 {% if reg.status == 'approved' and not reg.checked_in %}
-                                <form method="POST">
+                                <form method="POST" data-manual-checkin-form>
                                     <input type="hidden" name="action" value="check_in" />
                                     <input type="hidden" name="reg_id" value="{{ reg.id }}" />
                                     <button type="submit" class="btn btn--sage btn--sm">Check In</button>
@@ -223,6 +253,164 @@ function openResetModal(regId) {
 }
 function closeResetModal() {
     document.getElementById('resetModal').classList.remove('open');
+}
+
+var scanUrl = "{{ url_for('admin_scan_checkin', event_id=event._id) }}";
+var qrStream = null;
+var qrRafId = null;
+var qrBusy = false;
+
+function showScanBanner(message, isOk) {
+    var banner = document.getElementById('scanStatusBanner');
+    if (!banner) return;
+    banner.textContent = message;
+    banner.style.display = 'block';
+    banner.style.borderColor = isOk ? 'var(--sage)' : 'var(--wine)';
+}
+
+function markRowCheckedIn(regId) {
+    if (!regId) return;
+    var row = document.querySelector('tr[data-reg-id="' + regId + '"]');
+    if (!row) return;
+    var statusCell = row.querySelector('[data-reg-status-cell]');
+    if (statusCell && !statusCell.querySelector('.checked-in-label')) {
+        var badge = document.createElement('div');
+        badge.className = 'small checked-in-label';
+        badge.style.marginTop = '6px';
+        badge.style.fontWeight = '600';
+        badge.textContent = 'Checked In';
+        statusCell.appendChild(badge);
+    }
+    var btnForm = row.querySelector('[data-manual-checkin-form]');
+    if (btnForm) btnForm.remove();
+}
+
+function sendCheckinToken(rawToken) {
+    if (!rawToken || qrBusy) return Promise.resolve();
+    qrBusy = true;
+    if (window.PIBPreloader) window.PIBPreloader.show('Checking in attendee...');
+    return fetch(scanUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ token: rawToken })
+    })
+    .then(function (resp) { return resp.json().then(function (data) { return { ok: resp.ok, data: data }; }); })
+    .then(function (res) {
+        var data = res.data || {};
+        showScanBanner(data.message || (res.ok ? 'Checked in.' : 'Check-in failed.'), res.ok && data.ok);
+        if (res.ok && data.ok && data.reg_id) {
+            markRowCheckedIn(data.reg_id);
+            if (!data.already_checked_in) {
+                var kpi = document.getElementById('checkedInKpi');
+                if (kpi) kpi.textContent = String((parseInt(kpi.textContent, 10) || 0) + 1);
+            }
+            var input = document.getElementById('manualTokenInput');
+            if (input) input.value = '';
+        }
+    })
+    .catch(function () {
+        showScanBanner('Network error while checking in pass.', false);
+    })
+    .finally(function () {
+        qrBusy = false;
+        if (window.PIBPreloader) window.PIBPreloader.hide();
+    });
+}
+
+function submitCheckinToken(e) {
+    e.preventDefault();
+    var input = document.getElementById('manualTokenInput');
+    if (!input || !input.value.trim()) return false;
+    sendCheckinToken(input.value.trim());
+    return false;
+}
+
+function stopQrScanner() {
+    if (qrRafId) { cancelAnimationFrame(qrRafId); qrRafId = null; }
+    if (qrStream) {
+        qrStream.getTracks().forEach(function (t) { t.stop(); });
+        qrStream = null;
+    }
+    var video = document.getElementById('qrVideo');
+    var startBtn = document.getElementById('startScanBtn');
+    var stopBtn = document.getElementById('stopScanBtn');
+    if (video) { video.srcObject = null; video.style.display = 'none'; }
+    if (startBtn) startBtn.style.display = 'inline-flex';
+    if (stopBtn) stopBtn.style.display = 'none';
+}
+
+function loadJsQrFallback() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    return new Promise(function (resolve, reject) {
+        var script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+        script.onload = function () { resolve(window.jsQR); };
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+}
+
+function startQrScanner() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showScanBanner('Camera access is not supported in this browser. Paste the pass code below.', false);
+        return;
+    }
+    var video = document.getElementById('qrVideo');
+    var canvas = document.getElementById('qrCanvas');
+    var startBtn = document.getElementById('startScanBtn');
+    var stopBtn = document.getElementById('stopScanBtn');
+    var hasNative = 'BarcodeDetector' in window;
+    var detector = hasNative ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+
+    Promise.all([
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }),
+        hasNative ? Promise.resolve(null) : loadJsQrFallback().catch(function () { return null; })
+    ])
+    .then(function (results) {
+        qrStream = results[0];
+        var jsQrFn = results[1];
+        if (!detector && !jsQrFn) {
+            stopQrScanner();
+            showScanBanner('QR decoder unavailable. Paste the pass code or URL below.', false);
+            return;
+        }
+        video.srcObject = qrStream;
+        video.style.display = 'block';
+        startBtn.style.display = 'none';
+        stopBtn.style.display = 'inline-flex';
+        video.play();
+
+        var ctx = canvas.getContext('2d');
+        function tick() {
+            if (!qrStream) return;
+            if (video.readyState >= 2 && !qrBusy) {
+                if (detector) {
+                    detector.detect(video).then(function (codes) {
+                        if (codes && codes.length && codes[0].rawValue) {
+                            stopQrScanner();
+                            sendCheckinToken(codes[0].rawValue);
+                        }
+                    }).catch(function () {});
+                } else if (jsQrFn) {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    var imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    var code = jsQrFn(imgData.data, imgData.width, imgData.height);
+                    if (code && code.data) {
+                        stopQrScanner();
+                        sendCheckinToken(code.data);
+                        return;
+                    }
+                }
+            }
+            qrRafId = requestAnimationFrame(tick);
+        }
+        qrRafId = requestAnimationFrame(tick);
+    })
+    .catch(function () {
+        showScanBanner('Could not access camera. Check camera permissions or use pass code input.', false);
+    });
 }
 </script>
 {% endblock %}

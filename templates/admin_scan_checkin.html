@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}QR Check-In — {{ event.title }}{% endblock %}
+
+{% block content %}
+<section class="dark phero" style="padding-block: 44px 52px;">
+    <div class="wrap">
+        <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
+            <div class="stack" style="gap: 8px;">
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Door Check-In Pass</p>
+                <h1 class="h2">{{ event.title }}</h1>
+                <p class="mono" style="color: var(--stone);">{{ event.date_str }} &middot; {{ event.location }}</p>
+            </div>
+            <a href="{{ url_for('admin_event_registrations', event_id=event._id) }}" class="btn btn--line-light">&larr; Manage Registrations</a>
+        </div>
+    </div>
+</section>
+
+<section class="light sec sec--tight">
+    <div class="wrap wrap--narrow">
+        <div class="panel stack" style="gap: 18px;">
+            {% if reg %}
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Attendee Verified</p>
+                <h2 class="h3">{{ reg.name }}</h2>
+                <p class="body sub">{{ reg.email }} &middot; {{ reg.phone }}</p>
+
+                <div class="badge-row">
+                    <span class="st-badge st-badge--ok">Status: {{ reg.status|title }}</span>
+                    {% if reg.checked_in %}
+                        <span class="st-badge st-badge--ok">Already Checked In</span>
+                    {% endif %}
+                </div>
+
+                {% if reg.status == 'approved' and not reg.checked_in %}
+                    <form method="POST" action="{{ url_for('admin_scan_checkin', event_id=event._id) }}">
+                        <input type="hidden" name="token" value="{{ token }}" />
+                        <button type="submit" class="btn btn--sage">Confirm Check In</button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Invalid Pass</p>
+                <h2 class="h3">No matching registration pass found</h2>
+                <p class="body sub">This QR code does not match an active registration for {{ event.title }}.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

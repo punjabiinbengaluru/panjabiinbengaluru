@@ -23,7 +23,7 @@ from datetime import datetime, timezone, timedelta
 from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, redirect, url_for, flash, session, g, Response, abort, send_from_directory
+from flask import Flask, render_template, request, redirect, url_for, flash, session, g, Response, abort, send_from_directory, jsonify
 from pymongo import MongoClient
 from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
@@ -499,6 +499,157 @@ def event_member_labels(event):
     if "public" in audiences:
         labels.append("Public")
     return labels or ["All Members"]
+
+
+def registration_matches_member(reg, member_email):
+    """Return True if a registration belongs to member_email directly or via silent member mapping."""
+    target = (member_email or "").strip().lower()
+    if not target or not reg:
+        return False
+    return (
+        (reg.get("member_email") or "").strip().lower() == target
+        or (reg.get("email") or "").strip().lower() == target
+    )
+
+
+def generate_qr_png_bytes(payload, box_size=10, border=3):
+    """Generate a crisp black-on-white PNG byte buffer for the given QR payload."""
+    import struct
+    import zlib
+    import qrcode
+
+    qr = qrcode.QRCode(
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=1,
+        border=border,
+    )
+    qr.add_data(payload)
+    qr.make(fit=True)
+    matrix = qr.get_matrix()
+    size = len(matrix) * box_size
+
+    rows = []
+    for row in matrix:
+        pixel_row = bytearray([0])
+        for cell in row:
+            val = 0 if cell else 255
+            pixel_row.extend([val] * box_size)
+        raw_row = bytes(pixel_row)
+        for _ in range(box_size):
+            rows.append(raw_row)
+    raw_image = b"".join(rows)
+
+    def _chunk(chunk_type, data):
+        chunk = chunk_type + data
+        return (
+            struct.pack("!I", len(data))
+            + chunk
+            + struct.pack("!I", zlib.crc32(chunk) & 0xFFFFFFFF)
+        )
+
+    ihdr = struct.pack("!IIBBBBB", size, size, 8, 0, 0, 0, 0)
+    idat = zlib.compress(raw_image, level=9)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _chunk(b"IHDR", ihdr)
+        + _chunk(b"IDAT", idat)
+        + _chunk(b"IEND", b"")
+    )
+
+
+def ensure_registration_checkin_token(db, event_oid, reg):
+    """Ensure an approved registration has a unique checkin_token stored in MongoDB."""
+    token = (reg.get("checkin_token") or "").strip()
+    if token:
+        return token
+    token = secrets.token_urlsafe(18)
+    reg["checkin_token"] = token
+    db["events"].update_one(
+        {"_id": event_oid, "registrations.id": reg["id"]},
+        {"$set": {"registrations.$.checkin_token": token}},
+    )
+    return token
+
+
+def _extract_checkin_token(raw_value):
+    """Extract the check-in token from a scanned QR URL, pass code, or raw token."""
+    raw = (raw_value or "").strip()
+    if not raw:
+        return ""
+    if "token=" in raw:
+        from urllib.parse import urlparse, parse_qs
+
+        parsed = urlparse(raw)
+        qs_tokens = parse_qs(parsed.query).get("token")
+        if qs_tokens and qs_tokens[0]:
+            return qs_tokens[0].strip()
+    return raw
+
+
+def _mark_registration_checked_in(db, event_oid, reg, admin_email=None):
+    """Mark an approved event registration checked in and record member attendance."""
+    update_fields = {
+        "registrations.$.checked_in": True,
+        "registrations.$.checked_in_at": datetime.now(timezone.utc),
+    }
+    if admin_email:
+        update_fields["registrations.$.checked_in_by"] = admin_email
+
+    db["events"].update_one(
+        {"_id": event_oid, "registrations.id": reg["id"]},
+        {"$set": update_fields},
+    )
+    member_target = (reg.get("member_email") or reg.get("email") or "").strip()
+    if member_target:
+        db["members"].update_one(
+            {"email": member_target},
+            {"$addToSet": {"attended_events": str(event_oid)}},
+        )
+
+
+def _perform_qr_checkin(db, event_oid, event, raw_token, admin_email):
+    """Validate token/pass code for an event registration and check the attendee in."""
+    token = _extract_checkin_token(raw_token)
+    if not token:
+        return False, 400, "No QR token or pass code provided.", None
+
+    token_upper = token.upper()
+    reg = next(
+        (
+            r
+            for r in event.get("registrations", [])
+            if (r.get("checkin_token") and r.get("checkin_token") == token)
+            or (len(token_upper) == 8 and (r.get("checkin_token") or "")[:8].upper() == token_upper)
+            or r.get("id") == token
+        ),
+        None,
+    )
+    if not reg:
+        return False, 404, "No matching registration pass found for this event.", None
+
+    if reg.get("status") != "approved":
+        return (
+            False,
+            400,
+            f"Cannot check in {reg.get('name', 'attendee')}: status is '{reg.get('status')}'.",
+            reg,
+        )
+
+    if reg.get("checked_in"):
+        return (
+            True,
+            200,
+            f"{reg.get('name', 'Attendee')} is already checked in.",
+            {**reg, "already_checked_in": True},
+        )
+
+    _mark_registration_checked_in(db, event_oid, reg, admin_email=admin_email)
+    return (
+        True,
+        200,
+        f"Checked in {reg.get('name', 'Attendee')}!",
+        {**reg, "checked_in": True, "already_checked_in": False},
+    )
 
 
 def populate_event_display_fields(event):
@@ -1047,9 +1198,9 @@ def dashboard():
     past_events = []
 
     for event in all_events:
-        # Check if the user has registered
+        # Check if the user has registered (direct login or silent guest mapping)
         user_regs = [
-            r for r in event.get("registrations", []) if r["email"] == member["email"]
+            r for r in event.get("registrations", []) if registration_matches_member(r, member["email"])
         ]
         event["user_registration"] = user_regs[-1] if user_regs else None
 
@@ -1133,9 +1284,19 @@ def event_details(event_id):
     user_reg = None
     if member:
         user_regs = [
-            r for r in event.get("registrations", []) if r["email"] == member["email"]
+            r for r in event.get("registrations", []) if registration_matches_member(r, member["email"])
         ]
         user_reg = user_regs[-1] if user_regs else None
+    else:
+        guest_reg_id = (session.get("guest_event_regs") or {}).get(str(event_oid))
+        if guest_reg_id:
+            user_reg = next(
+                (r for r in event.get("registrations", []) if r.get("id") == guest_reg_id),
+                None,
+            )
+
+    if user_reg and user_reg.get("status") == "approved":
+        ensure_registration_checkin_token(db, event_oid, user_reg)
 
     spots_left = int(event.get("max_capacity", 0)) - event.get("registered_count", 0)
 
@@ -1147,6 +1308,54 @@ def event_details(event_id):
         spots_left=spots_left,
         is_public_event=event_is_public(event),
         registration_open=registration_open,
+    )
+
+
+@app.route("/events/<event_id>/checkin-qr")
+def event_registration_checkin_qr(event_id):
+    event_oid = parse_object_id(event_id)
+    if not event_oid:
+        abort(404)
+
+    reg_id = request.args.get("reg_id", "").strip()
+    token_param = request.args.get("token", "").strip()
+    if not reg_id and not token_param:
+        abort(404)
+
+    db = get_db()
+    event = db["events"].find_one(
+        {"_id": event_oid},
+        {"title": 1, "status": 1, "registrations": 1},
+    )
+    if not event:
+        abort(404)
+
+    reg = None
+    if reg_id:
+        reg = next((r for r in event.get("registrations", []) if r.get("id") == reg_id), None)
+    elif token_param:
+        reg = next((r for r in event.get("registrations", []) if r.get("checkin_token") == token_param), None)
+
+    if not reg or reg.get("status") != "approved":
+        abort(404)
+
+    is_admin = "admin_email" in session
+    member_email = session.get("member_email")
+    guest_reg_id = (session.get("guest_event_regs") or {}).get(str(event_oid))
+    token_ok = bool(token_param and reg.get("checkin_token") and secrets.compare_digest(token_param, reg["checkin_token"]))
+    member_ok = bool(member_email and registration_matches_member(reg, member_email))
+    guest_ok = bool(guest_reg_id and guest_reg_id == reg.get("id"))
+
+    if not (is_admin or token_ok or member_ok or guest_ok):
+        abort(403)
+
+    checkin_token = ensure_registration_checkin_token(db, event_oid, reg)
+    scan_url = build_public_url("admin_scan_checkin", event_id=str(event_oid), token=checkin_token)
+    qr_bytes = generate_qr_png_bytes(scan_url)
+    return Response(
+        qr_bytes,
+        mimetype="image/png",
+        headers={"Cache-Control": "private, max-age=3600"},
     )
 
 
@@ -1162,11 +1371,73 @@ def register_event(event_id):
             session.clear()
             flash(access_issue, "error")
             return redirect(url_for("login"))
-    event = db["events"].find_one({"_id": ObjectId(event_id)})
+
+    is_member_choice = request.form.get("is_member", "no").strip()
+    if is_member_choice == "forgot_creds" and not member:
+        email_input = request.form.get("email", "").strip()
+        phone_input = request.form.get("phone", "").strip()
+        if not email_input and not phone_input:
+            flash(
+                "Please enter your registered email address or phone number to receive a password reset.",
+                "error",
+            )
+            return redirect(url_for("event_details", event_id=event_id))
+
+        matched_member = (
+            find_doc_by_email(db["members"], email_input) if email_input else None
+        ) or (
+            find_account_by_phone(db, phone_input, is_admin=False) if phone_input else None
+        )
+        if not matched_member:
+            flash(
+                "No PIB member account matched that email or phone number.",
+                "error",
+            )
+            return redirect(url_for("event_details", event_id=event_id))
+
+        access_issue = get_member_access_issue(matched_member, db=db)
+        if access_issue:
+            flash(access_issue, "error")
+            return redirect(url_for("event_details", event_id=event_id))
+
+        temp_password = generate_temp_password(12)
+        if send_forgot_password_email(
+            matched_member.get("name", "Member"),
+            matched_member["email"],
+            temp_password,
+            is_admin=False,
+        ):
+            db["members"].update_one(
+                {"_id": matched_member["_id"]},
+                {
+                    "$set": {
+                        "password_hash": generate_password_hash(temp_password),
+                        "is_first_login": True,
+                        "has_logged_in": False,
+                        "has_changed_password": False,
+                        "password_reset_at": datetime.now(timezone.utc),
+                        "invite_expires_at": datetime.now(timezone.utc) + timedelta(hours=48),
+                    }
+                },
+            )
+            flash(
+                f"A one-time temporary password has been sent to {mask_email(matched_member['email'])}. Sign in with it to register from your account.",
+                "success",
+            )
+            return redirect(url_for("login"))
+
+        flash(
+            "We could not send the password reset email right now. Please try again later or contact support.",
+            "error",
+        )
+        return redirect(url_for("event_details", event_id=event_id))
+
+    event_oid = parse_object_id(event_id)
+    event = db["events"].find_one({"_id": event_oid}) if event_oid else None
 
     if not event or event.get("status") != "approved":
         flash("Event not found.", "error")
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("dashboard") if member else url_for("public_events"))
 
     if event_has_passed(event):
         flash("Registration for this event is closed because the event has already passed.", "error")
@@ -1176,20 +1447,58 @@ def register_event(event_id):
         flash("Please log in to register for this event.", "error")
         return redirect(url_for("login"))
 
-    # Check if already registered
-    registration_email = member["email"] if member else request.form.get("email", "").strip()
+    if is_member_choice == "yes" and not member:
+        flash("Please sign in to your account to register from your dashboard.", "error")
+        return redirect(url_for("login"))
+
+    import uuid
+
+    reg_id = str(uuid.uuid4())
+    matched_member = member
+    if member:
+        registration_name = member.get("name", "Member")
+        registration_phone = member.get("phone", "")
+        registration_email = member.get("email", "")
+    else:
+        registration_name = request.form.get("name", "").strip()
+        registration_phone = request.form.get("phone", "").strip()
+        registration_email = request.form.get("email", "").strip()
+
+        if not registration_name or not registration_email or not registration_phone:
+            flash("Name, email, and phone are required.", "error")
+            return redirect(url_for("event_details", event_id=event_id))
+
+        phone_clean = re.sub(r"[\s\-]", "", registration_phone)
+        if not re.fullmatch(r"(\+91|91|0)?[6-9]\d{9}", phone_clean):
+            flash(
+                "Please enter a valid Indian mobile number (e.g. 9876543210 or +91 98765 43210).",
+                "error",
+            )
+            return redirect(url_for("event_details", event_id=event_id))
+
+        matched_member = find_doc_by_email(db["members"], registration_email) or find_account_by_phone(
+            db, registration_phone, is_admin=False
+        )
+
+    candidate_emails = {registration_email.lower()}
+    if matched_member and matched_member.get("email"):
+        candidate_emails.add(matched_member["email"].strip().lower())
+
     existing_reg = next(
         (
             r
             for r in event.get("registrations", [])
-            if r["email"] == registration_email
-            and r["status"] not in ("cancelled", "rejected")
+            if (
+                (r.get("email") or "").strip().lower() in candidate_emails
+                or (r.get("member_email") or "").strip().lower() in candidate_emails
+            )
+            and r.get("status") not in ("cancelled", "rejected")
         ),
         None,
     )
     if existing_reg:
         flash("You are already registered or waitlisted for this event.", "error")
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("dashboard") if member else url_for("event_details", event_id=event_id))
 
     # Calculate capacities
     active_regs = [
@@ -1203,7 +1512,6 @@ def register_event(event_id):
 
     max_cap = int(event.get("max_capacity", 0))
     wait_cap = int(event.get("waitlist_capacity", 0))
-
     is_paid = event.get("is_paid") in [True, "yes"]
     require_screenshot = event.get("require_payment_screenshot") == "yes"
 
@@ -1215,62 +1523,23 @@ def register_event(event_id):
             )
             return redirect(url_for("event_details", event_id=event_id))
 
-    is_member_registration = request.form.get("is_member") == "yes"
-    if is_member_registration and not member:
-        flash("Please log in as a member before registering as a member.", "error")
-        return redirect(url_for("login"))
-
-    import uuid
-
-    reg_id = str(uuid.uuid4())
-    if member:
-        registration_name = member.get("name", "Member")
-        registration_phone = member.get("phone", "")
-        registration_email = member.get("email", "")
-        registration_is_member = True
-    else:
-        registration_name = request.form.get("name", "").strip()
-        registration_phone = request.form.get("phone", "").strip()
-        registration_email = request.form.get("email", "").strip()
-        registration_is_member = False
-
-    if not registration_name or not registration_email or not registration_phone:
-        flash("Name, email, and phone are required.", "error")
-        return redirect(url_for("event_details", event_id=event_id))
-
-    if not member:
-        existing_member = db["members"].find_one({"email": registration_email})
-        if existing_member and not is_member_registration:
-            flash("This email already belongs to a PIB member. Please login and register from your dashboard.", "error")
-            return redirect(url_for("login"))
-
-        phone_clean = re.sub(r"[\s\-]", "", registration_phone)
-        if not re.fullmatch(r"(\+91|91|0)?[6-9]\d{9}", phone_clean):
-            flash(
-                "Please enter a valid Indian mobile number (e.g. 9876543210 or +91 98765 43210).",
-                "error",
-            )
-            return redirect(url_for("event_details", event_id=event_id))
-
     registration = {
         "id": reg_id,
         "email": registration_email,
         "name": registration_name,
         "phone": registration_phone,
-        "is_member": registration_is_member,
-        "member_email": member["email"] if member else None,
+        "is_member": bool(matched_member),
+        "member_email": matched_member["email"] if matched_member else None,
         "timestamp": datetime.now(),
         "status": "pending",
     }
 
     if is_paid and require_screenshot:
-        screenshot_file = request.files.get("payment_screenshot")
-        if screenshot_file and screenshot_file.filename:
-            mime = screenshot_file.mimetype or "image/jpeg"
-            registration["payment_screenshot"] = (
-                f"data:{mime};base64,"
-                + base64.b64encode(screenshot_file.read()).decode("utf-8")
-            )
+        screenshot_data = read_image_upload_data_uri(
+            request.files.get("payment_screenshot"), default_mime="image/jpeg"
+        )
+        if screenshot_data:
+            registration["payment_screenshot"] = screenshot_data
             registration["has_payment_screenshot"] = True
         else:
             flash("Payment screenshot is required for paid events.", "error")
@@ -1282,7 +1551,6 @@ def register_event(event_id):
     elif len(waitlisted_regs) < wait_cap:
         registration["status"] = "pending"  # Will become waitlisted upon admin approval
     else:
-        # Check if even pending entries exceed capacity logic
         pending_waitlisted = [
             r
             for r in event.get("registrations", [])
@@ -1293,15 +1561,11 @@ def register_event(event_id):
                 "Sorry, the event has reached max capacity for both registrations and waitlist.",
                 "error",
             )
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("dashboard") if member else url_for("event_details", event_id=event_id))
         registration["status"] = "pending"
 
-    if registration["status"] == "approved":
-        # Don't add to attended_events until explicit check-in
-        pass
-
     db["events"].update_one(
-        {"_id": ObjectId(event_id)},
+        {"_id": event_oid},
         {
             "$push": {"registrations": registration},
             "$inc": {
@@ -1310,8 +1574,16 @@ def register_event(event_id):
         },
     )
 
+    if not member:
+        guest_regs = dict(session.get("guest_event_regs") or {})
+        guest_regs[str(event_oid)] = reg_id
+        session["guest_event_regs"] = guest_regs
+
+    populate_event_display_fields(event)
+    send_event_registration_received_email(registration, event)
+
     flash(
-        f"Registration successful! Status: {registration['status'].capitalize()}",
+        f"Registration successful! Confirmation sent to {registration_email}. Status: {registration['status'].capitalize()}",
         "success",
     )
     if member:
@@ -1328,6 +1600,7 @@ def process_waitlist(event_id, db):
         r for r in updated_event.get("registrations", []) if r["status"] == "approved"
     ]
     max_cap = int(updated_event.get("max_capacity", 0))
+    newly_approved = []
 
     while len(active_regs) < max_cap:
         waitlisted = sorted(
@@ -1345,11 +1618,18 @@ def process_waitlist(event_id, db):
         new_status = (
             "approved"  # Auto-approve from waitlist as admin already verified them
         )
+        checkin_token = lucky_user.get("checkin_token") or secrets.token_urlsafe(18)
 
         db["events"].update_one(
             {"_id": ObjectId(event_id), "registrations.id": lucky_user["id"]},
-            {"$set": {"registrations.$.status": new_status}},
+            {
+                "$set": {
+                    "registrations.$.status": new_status,
+                    "registrations.$.checkin_token": checkin_token,
+                }
+            },
         )
+        newly_approved.append({**lucky_user, "status": new_status, "checkin_token": checkin_token})
 
         # Re-fetch active_regs to recount
         updated_event = db["events"].find_one({"_id": ObjectId(event_id)})
@@ -1366,6 +1646,10 @@ def process_waitlist(event_id, db):
     db["events"].update_one(
         {"_id": ObjectId(event_id)}, {"$set": {"registered_count": new_active_count}}
     )
+    if newly_approved and final_event:
+        populate_event_display_fields(final_event)
+        for promoted_reg in newly_approved:
+            send_event_registration_approved_email(promoted_reg, final_event)
 
 
 @app.route("/events/<event_id>/cancel", methods=["POST"])
@@ -1379,15 +1663,16 @@ def cancel_registration(event_id):
         flash("Event not found.", "error")
         return redirect(url_for("dashboard"))
 
-    db["events"].update_one(
-        {"_id": ObjectId(event_id), "registrations.email": member["email"]},
-        {"$set": {"registrations.$.status": "cancelled"}},
-    )
-
     existing_reg = next(
-        (r for r in event.get("registrations", []) if r["email"] == member["email"]),
+        (r for r in event.get("registrations", []) if registration_matches_member(r, member["email"])),
         None,
     )
+    if existing_reg:
+        db["events"].update_one(
+            {"_id": ObjectId(event_id), "registrations.id": existing_reg["id"]},
+            {"$set": {"registrations.$.status": "cancelled"}},
+        )
+
     if existing_reg and existing_reg["status"] == "approved":
         db["members"].update_one(
             {"email": member["email"]}, {"$pull": {"attended_events": event_id}}
@@ -2002,7 +2287,15 @@ def convert_text_to_html_with_links(text):
     return text
 
 
-def send_email_message(recipient_email, subject, body, is_html=False, attachment_file=None):
+def send_email_message(
+    recipient_email,
+    subject,
+    body,
+    is_html=False,
+    attachment_file=None,
+    inline_images=None,
+    attachments=None,
+):
     sender_email = os.environ.get("MAIL_USERNAME", "no-reply@panjabiinbengaluru.com")
     sender_password = os.environ.get("MAIL_PASSWORD", "")
     smtp_server = os.environ.get("MAIL_SERVER", "smtp.gmail.com")
@@ -2011,21 +2304,44 @@ def send_email_message(recipient_email, subject, body, is_html=False, attachment
     if not sender_password:
         return False
 
-    msg = MIMEMultipart()
+    from email.mime.image import MIMEImage
+    from email.mime.base import MIMEBase
+    from email import encoders
+
+    if inline_images or attachments:
+        msg = MIMEMultipart("mixed")
+        if inline_images:
+            related = MIMEMultipart("related")
+            related.attach(MIMEText(body, "html" if is_html else "plain"))
+            for cid, img_bytes, subtype in inline_images:
+                img_part = MIMEImage(img_bytes, _subtype=subtype or "png")
+                img_part.add_header("Content-ID", f"<{cid}>")
+                img_part.add_header("Content-Disposition", "inline", filename=f"{cid}.{subtype or 'png'}")
+                related.attach(img_part)
+            msg.attach(related)
+        else:
+            msg.attach(MIMEText(body, "html" if is_html else "plain"))
+
+        for filename, payload, maintype, subtype in (attachments or []):
+            part = MIMEBase(maintype, subtype)
+            part.set_payload(payload)
+            encoders.encode_base64(part)
+            part.add_header("Content-Disposition", f'attachment; filename="{filename}"')
+            msg.attach(part)
+    else:
+        msg = MIMEMultipart()
+        msg.attach(MIMEText(body, "html" if is_html else "plain"))
+
     msg["From"] = f"Admin Team, Punjabi in Bengaluru <{sender_email}>"
     msg["To"] = recipient_email
     msg["Subject"] = subject
-    msg.attach(MIMEText(body, "html" if is_html else "plain"))
 
-    # Attach file if provided
+    # Attach uploaded FileStorage if provided
     if attachment_file:
         try:
-            from email.mime.base import MIMEBase
-            from email import encoders
-            
             filename = attachment_file.filename
             payload = attachment_file.read()
-            
+
             part = MIMEBase("application", "octet-stream")
             part.set_payload(payload)
             encoders.encode_base64(part)
@@ -2044,6 +2360,93 @@ def send_email_message(recipient_email, subject, body, is_html=False, attachment
     except Exception as e:
         app.logger.error(f"Failed to send email: {e}")
         return False
+
+
+def send_event_registration_received_email(reg, event):
+    """Send confirmation email when an attendee submits an event registration."""
+    recipient = (reg.get("email") or "").strip()
+    if not recipient:
+        return False
+    event_url = build_public_url("event_details", event_id=str(event["_id"]))
+    title = event.get("title", "PIB Event")
+    date_str = event.get("date_str") or event.get("date") or "TBD"
+    time_str = event.get("time_str") or event.get("time") or ""
+    location = event.get("location", "Bengaluru")
+    when_line = f"{date_str} &middot; {time_str}" if time_str else date_str
+
+    subject = f"Registration Received: {title} — Punjabi in Bengaluru"
+    html_body = f"""
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F3EDE2; padding: 28px; color: #0D1120;">
+        <div style="max-width: 560px; margin: 0 auto; background: #151B2F; color: #F3EDE2; padding: 28px; border-radius: 14px; border-bottom: 4px solid #C8AD7F;">
+            <p style="margin: 0 0 8px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #C8AD7F;">Punjabi in Bengaluru &middot; Registration Confirmation</p>
+            <h2 style="margin: 0 0 16px; font-weight: 400; font-size: 26px;">We've received your registration</h2>
+            <p style="margin: 0 0 16px; line-height: 1.6; color: rgba(243, 237, 226, 0.85);">
+                Hi {reg.get('name', 'Guest')},<br><br>
+                Thank you for registering for <strong>{title}</strong>. Your registration is currently <strong>Pending Verification</strong>.
+            </p>
+            <div style="background: #1E2640; padding: 16px; border-radius: 10px; margin-bottom: 18px; border: 1px solid rgba(200, 173, 127, 0.3);">
+                <p style="margin: 0 0 6px; font-size: 13px; color: #C8AD7F;"><strong>When:</strong> {when_line}</p>
+                <p style="margin: 0; font-size: 13px; color: #F3EDE2;"><strong>Where:</strong> {location}</p>
+            </div>
+            <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: rgba(243, 237, 226, 0.82);">
+                Once our team approves your registration, we will email your personal <strong>Entry Pass &amp; Check-In QR Code</strong>.
+            </p>
+            <a href="{event_url}" style="display: inline-block; padding: 11px 20px; background: #C8AD7F; color: #0D1120; font-weight: 600; text-decoration: none; border-radius: 8px;">View Event Details</a>
+        </div>
+    </div>
+    """
+    return send_email_message(recipient, subject, html_body, is_html=True)
+
+
+def send_event_registration_approved_email(reg, event):
+    """Send approval confirmation email with inline and downloadable Check-In QR pass."""
+    recipient = (reg.get("email") or "").strip()
+    token = (reg.get("checkin_token") or "").strip()
+    if not recipient or not token:
+        return False
+
+    event_id_str = str(event["_id"])
+    scan_url = build_public_url("admin_scan_checkin", event_id=event_id_str, token=token)
+    event_url = build_public_url("event_details", event_id=event_id_str)
+    qr_bytes = generate_qr_png_bytes(scan_url)
+    pass_code = token[:8].upper()
+    title = event.get("title", "PIB Event")
+    date_str = event.get("date_str") or event.get("date") or "TBD"
+    time_str = event.get("time_str") or event.get("time") or ""
+    location = event.get("location", "Bengaluru")
+    when_line = f"{date_str} &middot; {time_str}" if time_str else date_str
+
+    subject = f"You're Approved! Entry Pass & Check-In QR for {title}"
+    html_body = f"""
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F3EDE2; padding: 28px; color: #0D1120;">
+        <div style="max-width: 560px; margin: 0 auto; background: #151B2F; color: #F3EDE2; padding: 28px; border-radius: 14px; border-bottom: 4px solid #8FAE9E;">
+            <p style="margin: 0 0 8px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #C8AD7F;">Punjabi in Bengaluru &middot; Approved Entry Pass</p>
+            <h2 style="margin: 0 0 12px; font-weight: 400; font-size: 26px;">See you at {title}!</h2>
+            <p style="margin: 0 0 18px; line-height: 1.6; color: rgba(243, 237, 226, 0.85);">
+                Hi {reg.get('name', 'Guest')},<br><br>
+                Your registration has been <strong>Approved</strong>. Present this QR code at the entrance for quick admin check-in.
+            </p>
+            <div style="background: #F3EDE2; color: #0D1120; padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 18px;">
+                <p style="margin: 0 0 10px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #5E1B2B; font-weight: 600;">Event Check-In QR Code</p>
+                <img src="cid:checkin_qr" alt="Event Check-In QR Pass" width="210" height="210" style="display: block; margin: 0 auto 12px; background: #fff; padding: 10px; border-radius: 10px; border: 1px solid rgba(21,27,47,0.18);" />
+                <p style="margin: 0; font-family: monospace; font-size: 13px; letter-spacing: 0.14em; color: #151B2F;">PASS CODE: <strong>{pass_code}</strong></p>
+            </div>
+            <div style="background: #1E2640; padding: 16px; border-radius: 10px; margin-bottom: 18px; border: 1px solid rgba(200, 173, 127, 0.3);">
+                <p style="margin: 0 0 6px; font-size: 13px; color: #C8AD7F;"><strong>When:</strong> {when_line}</p>
+                <p style="margin: 0; font-size: 13px; color: #F3EDE2;"><strong>Where:</strong> {location}</p>
+            </div>
+            <a href="{event_url}" style="display: inline-block; padding: 11px 20px; background: #C8AD7F; color: #0D1120; font-weight: 600; text-decoration: none; border-radius: 8px;">View Pass on Website</a>
+        </div>
+    </div>
+    """
+    return send_email_message(
+        recipient,
+        subject,
+        html_body,
+        is_html=True,
+        inline_images=[("checkin_qr", qr_bytes, "png")],
+        attachments=[("pib-checkin-pass.png", qr_bytes, "image", "png")],
+    )
 
 
 def build_welcome_email(member_name, member_email, temp_password=None, whatsapp_link=None, is_wa_member=False, login_mode="new"):
@@ -2898,9 +3301,15 @@ def admin_event_registrations(event_id):
                         url_for("admin_event_registrations", event_id=event_id)
                     )
 
+                reg_updates = {"registrations.$.status": new_status}
+                checkin_token = (current_reg or {}).get("checkin_token")
+                if new_status == "approved":
+                    checkin_token = checkin_token or secrets.token_urlsafe(18)
+                    reg_updates["registrations.$.checkin_token"] = checkin_token
+
                 db["events"].update_one(
                     {"_id": ObjectId(event_id), "registrations.id": reg_id},
-                    {"$set": {"registrations.$.status": new_status}},
+                    {"$set": reg_updates},
                 )
             else:
                 new_status = "rejected"
@@ -2921,13 +3330,23 @@ def admin_event_registrations(event_id):
             # If rejected, remove from attended events if previously approved
             if action == "reject":
                 if current_reg:
-                    db["members"].update_one(
-                        {"email": current_reg["email"]},
-                        {"$pull": {"attended_events": event_id}},
-                    )
+                    member_target = (current_reg.get("member_email") or current_reg.get("email") or "").strip()
+                    if member_target:
+                        db["members"].update_one(
+                            {"email": member_target},
+                            {"$pull": {"attended_events": event_id}},
+                        )
 
             # Recompute spaces and process waitlist natively
             process_waitlist(event_id, db)
+
+            if action == "approve" and new_status == "approved" and current_reg:
+                populate_event_display_fields(event)
+                send_event_registration_approved_email(
+                    {**current_reg, "status": "approved", "checkin_token": checkin_token},
+                    event,
+                )
+
             flash(f"Registration {new_status} successfully.", "success")
 
         elif action == "check_in":
@@ -2935,13 +3354,8 @@ def admin_event_registrations(event_id):
                 (r for r in event.get("registrations", []) if r["id"] == reg_id), None
             )
             if current_reg and current_reg.get("status") == "approved":
-                db["events"].update_one(
-                    {"_id": ObjectId(event_id), "registrations.id": reg_id},
-                    {"$set": {"registrations.$.checked_in": True}},
-                )
-                db["members"].update_one(
-                    {"email": current_reg["email"]},
-                    {"$addToSet": {"attended_events": event_id}},
+                _mark_registration_checked_in(
+                    db, event_oid, current_reg, admin_email=session.get("admin_email")
                 )
                 flash("Member checked in successfully.", "success")
 
@@ -2973,6 +3387,7 @@ def admin_event_registrations(event_id):
 
         return redirect(url_for("admin_event_registrations", event_id=event_id))
 
+    populate_event_display_fields(event)
     registrations = event.get("registrations", [])
     screenshot_ids = get_event_screenshot_reg_ids(db, event_oid)
     for reg in registrations:
@@ -2981,6 +3396,79 @@ def admin_event_registrations(event_id):
         )
     return render_template(
         "admin_event_registrations.html", event=event, registrations=registrations
+    )
+
+
+@app.route("/admin-portal/events/<event_id>/scan-checkin", methods=["GET", "POST"])
+@admin_required
+@role_required("broadcasting_rights")
+def admin_scan_checkin(event_id):
+    event_oid = parse_object_id(event_id)
+    if not event_oid:
+        if request.is_json:
+            return jsonify({"ok": False, "message": "Event not found."}), 404
+        flash("Event not found.", "error")
+        return redirect(url_for("admin_events"))
+
+    db = get_db()
+    event = db["events"].find_one(
+        {"_id": event_oid},
+        {
+            "banner_data": 0,
+            "banner": 0,
+            "payment_qr_data": 0,
+            "audit_log": 0,
+            "registrations.payment_screenshot": 0,
+        },
+    )
+    if not event:
+        if request.is_json:
+            return jsonify({"ok": False, "message": "Event not found."}), 404
+        flash("Event not found.", "error")
+        return redirect(url_for("admin_events"))
+
+    populate_event_display_fields(event)
+
+    if request.method == "POST":
+        payload = request.get_json(silent=True) or {}
+        raw_token = payload.get("token") or request.form.get("token", "")
+        ok, status_code, message, reg = _perform_qr_checkin(
+            db, event_oid, event, raw_token, session.get("admin_email")
+        )
+        if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return (
+                jsonify(
+                    {
+                        "ok": ok,
+                        "message": message,
+                        "reg_id": reg.get("id") if reg else None,
+                        "name": reg.get("name") if reg else None,
+                        "email": reg.get("email") if reg else None,
+                        "already_checked_in": bool(reg.get("already_checked_in")) if reg else False,
+                    }
+                ),
+                status_code,
+            )
+        flash(message, "success" if ok else "error")
+        return redirect(url_for("admin_event_registrations", event_id=event_id))
+
+    token = _extract_checkin_token(request.args.get("token", ""))
+    token_upper = token.upper()
+    matched_reg = next(
+        (
+            r
+            for r in event.get("registrations", [])
+            if (r.get("checkin_token") and r.get("checkin_token") == token)
+            or (len(token_upper) == 8 and (r.get("checkin_token") or "")[:8].upper() == token_upper)
+            or r.get("id") == token
+        ),
+        None,
+    )
+    return render_template(
+        "admin_scan_checkin.html",
+        event=event,
+        reg=matched_reg,
+        token=token,
     )
 
 
