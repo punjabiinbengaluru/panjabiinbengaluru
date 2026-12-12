@@ -619,7 +619,7 @@ def home():
     try:
         db = get_db()
         live_events, past_events = get_public_event_lists(db)
-        featured_events = (live_events + past_events)[:4]
+        featured_events = (live_events + past_events)[:2]
     except PyMongoError as e:
         app.logger.error(f"MongoDB error loading home featured events: {e}")
     return render_template("home.html", featured_events=featured_events)
