@@ -65,9 +65,33 @@
                     <h2 class="h3">Existing Administrators</h2>
                 </div>
 
+                <div class="filter-bar" style="margin-bottom: 0;">
+                    <div class="field">
+                        <label for="adminSearchInput">Search Admin</label>
+                        <input id="adminSearchInput" type="text" class="inp" placeholder="Name, email, phone..." oninput="filterAdmins()" />
+                    </div>
+                    <div class="field">
+                        <label for="adminRoleFilter">Access Role</label>
+                        <select id="adminRoleFilter" class="inp" onchange="filterAdmins()">
+                            <option value="">All Roles</option>
+                            <option value="all_access">All Access</option>
+                            <option value="membership_approver_rights">Membership Approver</option>
+                            <option value="broadcasting_rights">Broadcaster</option>
+                        </select>
+                    </div>
+                    <div class="cta-row">
+                        <button type="button" class="btn btn--line-dark btn--sm" onclick="clearAdminFilters()">Clear</button>
+                    </div>
+                </div>
+
                 {% if admins %}
+                    <div class="admin-scroll-list">
                     {% for admin in admins %}
-                    <article class="panel stack" style="gap: 14px;">
+                    <article class="panel stack" style="gap: 14px;"
+                        data-admin-card
+                        data-all="{{ 'yes' if admin.roles.all_access else 'no' }}"
+                        data-membership="{{ 'yes' if admin.roles.membership_approver_rights else 'no' }}"
+                        data-broadcasting="{{ 'yes' if admin.roles.broadcasting_rights else 'no' }}">
                         <div class="ev-top">
                             <div class="stack" style="gap: 4px;">
                                 <h3 class="h4">{{ admin.name }}</h3>
@@ -102,6 +126,7 @@
                         </form>
                     </article>
                     {% endfor %}
+                    </div>
                 {% else %}
                     <div class="empty">
                         <p class="body sub">No admins found.</p>
@@ -111,4 +136,33 @@
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterAdmins() {
+    var searchEl = document.getElementById("adminSearchInput");
+    var roleEl = document.getElementById("adminRoleFilter");
+    var q = searchEl ? searchEl.value.trim().toLowerCase() : "";
+    var role = roleEl ? roleEl.value : "";
+
+    document.querySelectorAll("[data-admin-card]").forEach(function (card) {
+        var text = (card.textContent || card.innerText || "").toLowerCase();
+        var matchText = !q || text.indexOf(q) > -1;
+        var matchRole = true;
+        if (role === "all_access") matchRole = card.getAttribute("data-all") === "yes";
+        else if (role === "membership_approver_rights") matchRole = card.getAttribute("data-membership") === "yes";
+        else if (role === "broadcasting_rights") matchRole = card.getAttribute("data-broadcasting") === "yes";
+        card.style.display = (matchText && matchRole) ? "flex" : "none";
+    });
+}
+
+function clearAdminFilters() {
+    var searchEl = document.getElementById("adminSearchInput");
+    var roleEl = document.getElementById("adminRoleFilter");
+    if (searchEl) searchEl.value = "";
+    if (roleEl) roleEl.value = "";
+    filterAdmins();
+}
+</script>
 {% endblock %}

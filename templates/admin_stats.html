@@ -17,18 +17,38 @@
 <section class="light sec sec--tight">
     <div class="wrap">
         {% if members %}
-        <div class="sec-head" style="margin-bottom: 24px;">
-            <p class="mono" style="color: var(--wine);">Showing {{ members|length }} approved member(s)</p>
-            <form method="GET">
-                <select name="sort" onchange="this.form.submit()" class="inp stats-sort-select">
+        <div class="filter-bar">
+            <div class="field">
+                <label for="statsSearchInput">Search Member</label>
+                <input id="statsSearchInput" type="text" class="inp" placeholder="Name, email, phone..." oninput="filterStatsTable()" />
+            </div>
+            <div class="field">
+                <label for="statsFilterSelect">Status Filter</label>
+                <select id="statsFilterSelect" class="inp" onchange="filterStatsTable()">
+                    <option value="">All Approved Members</option>
+                    <option value="logged_in">Logged In</option>
+                    <option value="not_logged_in">Not Logged In</option>
+                    <option value="pwd_changed">Password Reset</option>
+                    <option value="pwd_pending">Pending Password Reset</option>
+                    <option value="joined_wa">Joined WhatsApp</option>
+                </select>
+            </div>
+            <form method="GET" class="field">
+                <label for="statsSortSelect">Sort By</label>
+                <select id="statsSortSelect" name="sort" onchange="this.form.submit()" class="inp stats-sort-select">
                     <option value="-1" {% if sort == -1 %}selected{% endif %}>Most Recently Approved</option>
                     <option value="1" {% if sort == 1 %}selected{% endif %}>Oldest First</option>
                 </select>
             </form>
+            <div class="cta-row">
+                <button type="button" class="btn btn--line-dark btn--sm" onclick="clearStatsFilters()">Clear</button>
+            </div>
         </div>
 
-        <div class="tbl-wrap tbl-wrap--cards">
-            <table class="tbl tbl--cards">
+        <p class="mono" id="statsCountText" style="color: var(--wine); margin-bottom: 14px;">Showing {{ members|length }} approved member(s)</p>
+
+        <div class="tbl-wrap tbl-wrap--cards tbl-wrap--scroll">
+            <table class="tbl tbl--cards" id="statsTable">
                 <thead>
                     <tr>
                         <th>Member Details</th>
@@ -42,7 +62,10 @@
                 </thead>
                 <tbody>
                     {% for member in members %}
-                    <tr>
+                    <tr data-stats-row
+                        data-logged-in="{{ 'yes' if member.has_logged_in else 'no' }}"
+                        data-pwd-changed="{{ 'yes' if member.has_changed_password else 'no' }}"
+                        data-wa="{{ 'yes' if member.has_joined_whatsapp else 'no' }}">
                         <td data-label="Member">
                             <strong>{{ member.name }}</strong>
                             <div class="small sub">{{ member.email }}</div>
@@ -95,4 +118,45 @@
         {% endif %}
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterStatsTable() {
+    var searchEl = document.getElementById("statsSearchInput");
+    var filterEl = document.getElementById("statsFilterSelect");
+    var q = searchEl ? searchEl.value.trim().toLowerCase() : "";
+    var mode = filterEl ? filterEl.value : "";
+    var rows = document.querySelectorAll("[data-stats-row]");
+    var visible = 0;
+
+    rows.forEach(function (row) {
+        var text = (row.textContent || row.innerText || "").toLowerCase();
+        var loggedIn = row.getAttribute("data-logged-in") === "yes";
+        var pwdChanged = row.getAttribute("data-pwd-changed") === "yes";
+        var joinedWa = row.getAttribute("data-wa") === "yes";
+        var matchText = !q || text.indexOf(q) > -1;
+        var matchMode = true;
+        if (mode === "logged_in") matchMode = loggedIn;
+        else if (mode === "not_logged_in") matchMode = !loggedIn;
+        else if (mode === "pwd_changed") matchMode = pwdChanged;
+        else if (mode === "pwd_pending") matchMode = !pwdChanged;
+        else if (mode === "joined_wa") matchMode = joinedWa;
+        var show = matchText && matchMode;
+        row.style.display = show ? "" : "none";
+        if (show) visible += 1;
+    });
+
+    var countText = document.getElementById("statsCountText");
+    if (countText) countText.textContent = "Showing " + visible + " approved member(s)";
+}
+
+function clearStatsFilters() {
+    var searchEl = document.getElementById("statsSearchInput");
+    var filterEl = document.getElementById("statsFilterSelect");
+    if (searchEl) searchEl.value = "";
+    if (filterEl) filterEl.value = "";
+    filterStatsTable();
+}
+</script>
 {% endblock %}
