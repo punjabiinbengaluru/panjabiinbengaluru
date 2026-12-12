@@ -225,27 +225,27 @@ html { scroll-behavior: smooth; }
 }
 .seal-orbit-text {
   fill: var(--champagne);
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 500;
   text-transform: uppercase;
 }
 .seal-orbit-text .ring-latin {
   font-family: var(--sans);
-  letter-spacing: 0.44em;
+  letter-spacing: 0.30em;
 }
 .seal-orbit-text .ring-dia {
   fill: var(--champagne);
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
 }
 .seal-orbit-text .ring-gur {
   font-family: var(--gur);
-  font-size: 15.5px;
+  font-size: 14.5px;
   letter-spacing: 0.03em;
 }
 .seal-orbit-text .ring-kan {
   font-family: var(--kan);
-  font-size: 14.5px;
+  font-size: 13.5px;
   letter-spacing: 0.03em;
 }
 .seal-orbit-center {
