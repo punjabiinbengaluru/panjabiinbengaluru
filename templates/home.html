@@ -15,7 +15,7 @@
     </svg>
 
     <div class="wrap">
-        <div class="hero-grid">
+        <div class="hero-grid hero-grid--seal">
             <div>
                 <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Punjabi in Bengaluru</p>
                 <h1 class="h1">Punjab at heart. <em>Bengaluru</em> at home.</h1>
@@ -26,18 +26,40 @@
                 </div>
             </div>
 
-            <div class="arch-wrap">
-                <div class="arch arch--seal">
-                    <img src="{{ url_for('static', filename='assets/PIB_Primary_In_SVG.svg') }}" alt="Punjabi in Bengaluru Primary Seal" class="arch-seal" width="288" height="288" />
-                    <p class="ph-label">PIB &middot; Roots &amp; Rise<br>900+ Members &middot; Bengaluru</p>
-                </div>
+            <div class="seal-orbit-wrap" aria-hidden="true">
+                <svg class="seal-orbit-ring" viewBox="0 0 420 420" width="420" height="420">
+                    <defs>
+                        <path id="pibHeroRingPath" d="M 210, 210 m -179, 0 a 179,179 0 1,1 358,0 a 179,179 0 1,1 -358,0" />
+                    </defs>
+                    <circle cx="210" cy="210" r="204" fill="none" stroke="rgba(200, 173, 127, 0.25)" stroke-width="1" />
+                    <circle cx="210" cy="210" r="154" fill="none" stroke="rgba(200, 173, 127, 0.25)" stroke-width="1" />
+                    <text class="seal-orbit-text" dominant-baseline="central">
+                        <textPath href="#pibHeroRingPath" startOffset="2%">
+                            <tspan class="ring-dia">&#9670;</tspan><tspan class="ring-latin"> ONE CITY </tspan><tspan class="ring-dia">&#9670;</tspan><tspan class="ring-latin"> ONE CULTURE </tspan><tspan class="ring-dia">&#9670;</tspan><tspan class="ring-latin"> PUNJABI BY HEART </tspan><tspan class="ring-dia">&#9670;</tspan><tspan class="ring-latin"> A THOUSAND CONNECTIONS </tspan><tspan class="ring-dia">&#9670;</tspan><tspan class="ring-gur"> ਪੰਜਾਬੀ </tspan><tspan class="ring-latin">IN </tspan><tspan class="ring-kan">ಬೆಂಗಳೂರು </tspan>
+                        </textPath>
+                    </text>
+                </svg>
+                <img src="{{ url_for('static', filename='assets/PIB_Primary_In_SVG.svg') }}" alt="Punjabi in Bengaluru Primary Seal" class="seal-orbit-center" width="290" height="290" />
             </div>
         </div>
 
-        <div class="metarow">
-            <span class="mono"><span class="dia" aria-hidden="true"></span> 900+ Active Members</span>
-            <span class="mono"><span class="dia" aria-hidden="true"></span> Fun &middot; Knowledge &middot; Networking</span>
-            <span class="mono"><span class="dia" aria-hidden="true"></span> Koramangala &middot; Indiranagar &middot; Beyond</span>
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <span class="hero-stat__val">6000+</span>
+                <span class="hero-stat__lbl">Members, from just one</span>
+            </div>
+            <div class="hero-stat">
+                <span class="hero-stat__val">2026</span>
+                <span class="hero-stat__lbl">Started 14 January</span>
+            </div>
+            <div class="hero-stat">
+                <span class="hero-stat__val">20+</span>
+                <span class="hero-stat__lbl">Events hosted</span>
+            </div>
+            <div class="hero-stat">
+                <span class="hero-stat__val">3</span>
+                <span class="hero-stat__lbl">Fun, knowledge, networking</span>
+            </div>
         </div>
     </div>
 </section>
@@ -45,11 +67,12 @@
 <div class="band">
     <div class="wrap">
         <ul class="band-in mono">
-            <li>Game Nights</li>
-            <li>Founder Sessions</li>
-            <li>The Founders' Table</li>
-            <li>Weekend Trips</li>
+            <li>Community Meetups</li>
             <li>Cultural Evenings</li>
+            <li>Game Nights</li>
+            <li>Weekend Trips</li>
+            <li>The Founders' Table</li>
+            <li>Investor Connects</li>
         </ul>
     </div>
 </div>
