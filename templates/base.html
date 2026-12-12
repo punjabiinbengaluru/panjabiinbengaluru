@@ -16,7 +16,10 @@
 <body class="pib">
 <div class="pib-preloader" id="pibPreloader" aria-hidden="true" hidden>
     <div class="pib-preloader__card">
-        <img src="{{ url_for('static', filename='assets/PIB_Primary_In_SVG.svg') }}" alt="" width="150" height="150" class="pib-preloader__logo" />
+        <div class="pib-preloader__orb">
+            <span class="pib-preloader__ring" aria-hidden="true"></span>
+            <img src="{{ url_for('static', filename='assets/PIB_Monogram_Ivory.svg') }}" alt="PIB Logo" width="36" height="42" class="pib-preloader__logo" />
+        </div>
         <p class="pib-preloader__text" id="pibPreloaderText">Processing&hellip;</p>
     </div>
 </div>
