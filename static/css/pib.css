@@ -180,6 +180,7 @@ html { scroll-behavior: smooth; }
 .metarow .dia { width: 6px; height: 6px; background: var(--champagne); }
 
 .phero { padding-block: 72px 80px; }
+.phero--compact { padding-block: 44px 52px; }
 .phero .h1 { font-size: clamp(44px, 6.2vw, 88px); margin: 20px 0 24px; }
 
 /* ---------- Arch and photo frames ---------- */
@@ -309,6 +310,8 @@ html { scroll-behavior: smooth; }
 .bgrid .bd { display: block; color: var(--text-2); font-size: 15px; line-height: 1.6; }
 .wine .h3 em { color: var(--champagne); }
 .formwrap { display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); gap: 72px; align-items: start; }
+.formwrap--events { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; }
+.formwrap--admins { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 48px; }
 .formaside { position: sticky; top: 108px; display: flex; flex-direction: column; gap: 22px; }
 .fgroup { min-width: 0; margin: 0 0 48px; padding: 26px 0 0; border: 0; border-top: 1px solid var(--midnight); }
 .fgroup legend { float: left; width: 100%; margin: 0 0 24px; padding: 0; }
@@ -483,8 +486,9 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
 .tbl tr:last-child td { border-bottom: none; }
 
 /* ---------- Filter Bar & Badges ---------- */
-.filter-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; padding: 22px; border: 1px solid var(--line-ivory); background: var(--ivory-2); margin-bottom: 24px; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; padding: 22px; border: 1px solid var(--line-ivory); background: var(--ivory-2); margin-bottom: 24px; border-radius: 12px; }
 .filter-bar .field { min-width: 180px; flex: 1 1 180px; }
+.stats-sort-select { min-width: 240px; }
 .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .st-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--field-line); font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
 .st-badge--ok { border-color: var(--ph-sage); color: var(--ph-sage); }
@@ -505,9 +509,9 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
 .social-btn:hover { border-color: var(--champagne); color: var(--champagne); }
 
 /* ---------- Modal ---------- */
-.modal-backdrop { display: none; position: fixed; inset: 0; z-index: 1300; background: rgba(13, 17, 32, 0.84); padding: 20px; align-items: center; justify-content: center; }
+.modal-backdrop { display: none; position: fixed; inset: 0; z-index: 1300; background: rgba(13, 17, 32, 0.84); padding: 16px; align-items: center; justify-content: center; overflow-y: auto; }
 .modal-backdrop.open { display: flex; }
-.modal-box { width: 100%; max-width: 460px; background: var(--ivory); color: var(--ink); border: 1px solid var(--champagne); padding: 32px; }
+.modal-box { width: 100%; max-width: 460px; background: var(--ivory); color: var(--ink); border: 1px solid var(--champagne); border-radius: 14px; padding: 32px; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
 
@@ -629,16 +633,56 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
 @media (max-width: 900px) {
   .hdr-nav { display: none; }
   .hdr-toggle { display: inline-flex; }
-  .hero-grid, .split, .member, .reason, .formwrap, .contact, .login, .ev-detail-grid, .dash-grid, .ticket-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid, .split, .member, .reason, .formwrap, .formwrap--events, .formwrap--admins, .contact, .login, .ev-detail-grid, .dash-grid, .ticket-grid { grid-template-columns: minmax(0, 1fr); }
   .hero-grid { gap: 36px; }
+  .formwrap, .formwrap--events, .formwrap--admins { gap: 36px; }
   .hero .arch-wrap { display: none; }
   .arch-wrap { margin-left: 0; max-width: 340px; }
   .formaside { position: static; }
   .arches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .script-tex, .closing .script-tex { display: none; }
   .tl li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .login-l { min-height: auto; padding-block: 48px; }
+  .login-l { min-height: auto; padding-block: 40px; }
   .fgrid--3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 768px) {
+  .tbl-wrap--cards { border: 0; background: transparent; overflow: visible; }
+  .tbl--cards thead { display: none; }
+  .tbl--cards, .tbl--cards tbody, .tbl--cards tr, .tbl--cards td { display: block; width: 100%; }
+  .tbl--cards tr {
+    background: var(--ivory);
+    border: 1px solid var(--line-ivory);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .dark .tbl--cards tr { background: var(--midnight-2); border-color: var(--line-dark); }
+  .tbl--cards td {
+    max-width: none !important;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(21, 27, 47, 0.08);
+    overflow-wrap: anywhere;
+  }
+  .dark .tbl--cards td { border-bottom-color: rgba(243, 237, 226, 0.1); }
+  .tbl--cards td:last-child { border-bottom: 0; padding-top: 12px; padding-bottom: 0; }
+  .tbl--cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--wine);
+    margin-bottom: 4px;
+  }
+  .dark .tbl--cards td[data-label]::before { color: var(--champagne); }
+  .tbl--cards td:last-child .stack,
+  .tbl--cards td:last-child .cta-row { width: 100%; min-width: 0 !important; }
+  .tbl--cards td:last-child .cta-row > form,
+  .tbl--cards td:last-child .cta-row > button,
+  .tbl--cards td:last-child .cta-row > a { flex: 1 1 130px; width: 100%; }
+  .tbl--cards td:last-child .btn { width: 100%; min-height: 44px; }
 }
 @media (max-width: 720px) {
   .wrap { padding-inline: 18px; }
@@ -656,28 +700,47 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   .hero .lead { font-size: 17px; }
   .hero .cta-row { margin-top: 24px; }
   .phero { padding-block: 36px 40px; }
+  .phero--compact { padding-block: 28px 32px; }
   .phero .h1 { font-size: clamp(34px, 9vw, 44px); margin: 14px 0 16px; }
   .metarow { margin-top: 28px; padding-top: 18px; gap: 10px 20px; }
   .band-in { gap: 10px 20px; padding-block: 16px; font-size: 11px; }
-  .pillars, .evgrid, .team, .ftr-grid, .bgrid, .fgrid, .mod-grid, .check-grid { grid-template-columns: minmax(0, 1fr); }
+  .pillars, .evgrid, .team, .ftr-grid, .bgrid, .fgrid, .mod-grid { grid-template-columns: minmax(0, 1fr); }
+  .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .check-pill { min-height: 44px; padding: 10px; font-size: 13px; }
   .pillars { gap: 32px; margin-top: 32px; }
   .ev { padding: 22px; }
   .ev h3 { font-size: 28px; }
   .empty { padding: 28px 20px; }
   .panel { padding: 20px 16px; }
+  .mod-card { padding: 22px 18px; }
+  .mod-card .btn { width: 100%; }
   .portal-head { gap: 16px; padding-bottom: 20px; margin-bottom: 24px; }
+  .portal-head > .btn, .portal-head .cta-row { width: 100%; }
   .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
   .kpi-box { padding: 16px; }
   .kpi-val { font-size: 32px; }
+  .filter-bar { padding: 16px; gap: 12px; flex-direction: column; align-items: stretch; }
+  .filter-bar .field { min-width: 0; width: 100%; flex: none; }
+  .filter-bar .cta-row { width: 100%; }
+  .filter-bar .cta-row > * { flex: 1 1 0; width: auto; }
+  .stats-sort-select { min-width: 0; width: 100%; }
   .tbl-wrap { -webkit-overflow-scrolling: touch; }
   .reason h3 { font-size: 28px; }
   .reason { gap: 12px; padding-block: 22px; }
   .benefits li { font-size: 16px; }
   .ftr-grid { padding-block: 44px 28px; gap: 28px; }
   .sec-head { margin-bottom: 28px; }
+  .sec-head > form { width: 100%; }
   .faq summary { font-size: 20px; }
-  .login-l, .login-r { padding: 36px 18px; }
-  .cta-row .btn { width: 100%; }
+  .login-l { padding: 28px 18px; gap: 12px; }
+  .login-l img.seal { display: none; }
+  .login-r { padding: 32px 18px; }
+  .cta-row > form { width: 100%; }
+  .cta-row .btn { width: 100%; min-height: 44px; }
+  .modal-box { padding: 22px 18px; max-height: 90vh; overflow-y: auto; }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions .btn { width: 100%; min-height: 44px; }
+  .tl li > div { overflow-wrap: anywhere; }
   .arches { grid-template-columns: minmax(0, 1fr); }
   .ticket { grid-template-columns: minmax(0, 1fr) 128px; min-height: 184px; border-radius: 14px; }
   .ticket-main { padding: 18px 16px; gap: 10px; }

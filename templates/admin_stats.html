@@ -2,7 +2,7 @@
 {% block title %}Portal Stats — Admin Portal{% endblock %}
 
 {% block content %}
-<section class="dark phero" style="padding-block: 44px 52px;">
+<section class="dark phero phero--compact">
     <div class="wrap">
         <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
             <div class="stack" style="gap: 8px;">
@@ -20,15 +20,15 @@
         <div class="sec-head" style="margin-bottom: 24px;">
             <p class="mono" style="color: var(--wine);">Showing {{ members|length }} approved member(s)</p>
             <form method="GET">
-                <select name="sort" onchange="this.form.submit()" class="inp" style="min-width: 240px;">
+                <select name="sort" onchange="this.form.submit()" class="inp stats-sort-select">
                     <option value="-1" {% if sort == -1 %}selected{% endif %}>Most Recently Approved</option>
                     <option value="1" {% if sort == 1 %}selected{% endif %}>Oldest First</option>
                 </select>
             </form>
         </div>
 
-        <div class="tbl-wrap">
-            <table class="tbl">
+        <div class="tbl-wrap tbl-wrap--cards">
+            <table class="tbl tbl--cards">
                 <thead>
                     <tr>
                         <th>Member Details</th>
@@ -43,44 +43,44 @@
                 <tbody>
                     {% for member in members %}
                     <tr>
-                        <td>
+                        <td data-label="Member">
                             <strong>{{ member.name }}</strong>
                             <div class="small sub">{{ member.email }}</div>
                             <div class="small sub">{{ member.phone }}</div>
                         </td>
-                        <td>
+                        <td data-label="Approved By">
                             <strong>{{ member.approved_by_name }}</strong>
                             <div class="small sub">{{ member.approved_by_email or '-' }}</div>
                         </td>
-                        <td class="mono" style="color: var(--text-2);">
+                        <td data-label="Date Approved" class="mono" style="color: var(--text-2);">
                             {% if member.approved_at %}
                                 {{ member.approved_at.strftime('%Y-%m-%d %H:%M UTC') }}
                             {% else %}
                                 Manual / Legacy
                             {% endif %}
                         </td>
-                        <td>
+                        <td data-label="Logged In">
                             {% if member.has_logged_in %}
                                 <span class="st-badge st-badge--ok">Yes</span>
                             {% else %}
                                 <span class="st-badge st-badge--bad">No</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td data-label="Reset Password">
                             {% if member.has_changed_password %}
                                 <span class="st-badge st-badge--ok">Yes</span>
                             {% else %}
                                 <span class="st-badge st-badge--bad">No</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td data-label="Joined WA">
                             {% if member.has_joined_whatsapp %}
                                 <span class="st-badge st-badge--ok">Yes</span>
                             {% else %}
                                 <span class="st-badge st-badge--muted">No / Unused</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td data-label="Events Attended">
                             <span class="st-badge st-badge--warn">{{ member.attended_events|length if member.attended_events else 0 }}</span>
                         </td>
                     </tr>
