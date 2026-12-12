@@ -217,7 +217,7 @@ def get_event_screenshot_reg_ids(db, event_oid):
 TEAM_MEMBERS = [
     {
         "name": "Mehakdeep Singh",
-        "role": "Co-Founder & Community Lead",
+        "role": "Co-Founder",
         "bio": "Passionate about building bridges between Punjabis across India. Mehakdeep leads community strategy, events, and growth initiatives for Punjabi in Bengaluru.",
         "instagram": "https://www.instagram.com/mehak.shokar/",
         "instagram_handle": "@mehak.shokar",
@@ -225,7 +225,7 @@ TEAM_MEMBERS = [
     },
     {
         "name": "Karun Pabbi",
-        "role": "Co-Founder & Operations Head",
+        "role": "Co-Founder",
         "bio": "A connector at heart, Karun drives operations, networking events, and career development programs to make every member's experience exceptional.",
         "instagram": "https://www.instagram.com/karunpabbi/",
         "instagram_handle": "@karunpabbi",

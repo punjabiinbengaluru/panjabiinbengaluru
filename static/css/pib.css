@@ -431,32 +431,38 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
 
-/* ---------- Event Tickets (Events Listing) ---------- */
+/* ---------- Event Tickets / Boarding Pass (Events Listing) ---------- */
 .ticket-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
 .ticket {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 164px;
+  grid-template-columns: minmax(0, 1fr) 172px;
+  align-items: stretch;
+  min-height: 224px;
   background: var(--midnight);
   color: var(--ivory);
+  border: 1px solid var(--line-dark);
   border-bottom: 4px solid var(--pillar, var(--champagne));
+  overflow: hidden;
 }
 .ticket--raised { background: var(--midnight-2); }
-.ticket-main { display: flex; flex-direction: column; gap: 12px; padding: 26px 28px; min-width: 0; }
-.ticket-main h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 2.4vw, 38px); line-height: 1.06; letter-spacing: -0.01em; text-wrap: balance; margin-top: 4px; }
+.ticket-main { display: flex; flex-direction: column; gap: 12px; padding: 24px 26px; min-width: 0; }
+.ticket-main h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 2.4vw, 38px); line-height: 1.06; letter-spacing: -0.01em; text-wrap: balance; margin-top: 2px; }
 .ticket-main .when { font-family: var(--mono); font-size: 12px; line-height: 1.65; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pillar, var(--champagne)); }
 .ticket-main .where { font-family: var(--mono); font-size: 12px; line-height: 1.6; letter-spacing: 0.12em; text-transform: uppercase; color: var(--on-dark-2); }
-.ticket-foot { margin-top: auto; padding-top: 14px; }
+.ticket-foot { margin-top: auto; padding-top: 12px; }
 
 .ticket-stub {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
-  padding: 14px 14px 16px;
+  gap: 8px;
+  padding: 12px;
+  min-width: 0;
+  overflow: hidden;
   border-left: 1px dashed rgba(200, 173, 127, 0.45);
-  background: rgba(13, 17, 32, 0.34);
+  background: rgba(13, 17, 32, 0.38);
   --ticket-notch: var(--ivory);
 }
 .tile .ticket-stub { --ticket-notch: var(--ivory-2); }
@@ -475,22 +481,49 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
 .ticket-stub::before { top: -8px; }
 .ticket-stub::after { bottom: -8px; }
 
+.ticket-stub-head {
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--stone);
+  text-align: center;
+}
 .ticket-poster {
+  position: relative;
+  flex: 1 1 auto;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  min-height: 146px;
   overflow: hidden;
   border: 1px solid var(--line-dark);
   background: var(--wine);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+.ticket-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+.ticket-poster--fallback {
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.ticket-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ticket-poster--fallback img { width: 42px; height: 50px; object-fit: contain; }
+.ticket-poster--fallback img {
+  position: static;
+  width: 40px;
+  height: 48px;
+  object-fit: contain;
+}
 .ticket-stub-meta {
   font-family: var(--mono);
   font-size: 10px;
-  line-height: 1.4;
+  line-height: 1.3;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--champagne);
@@ -552,9 +585,10 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   .login-l, .login-r { padding: 40px 20px; }
   .cta-row .btn { width: 100%; }
   .arches { grid-template-columns: minmax(0, 1fr); }
-  .ticket { grid-template-columns: minmax(0, 1fr) 118px; }
-  .ticket-main { padding: 20px 18px; }
-  .ticket-stub { padding: 10px 10px 12px; }
+  .ticket { grid-template-columns: minmax(0, 1fr) 128px; min-height: 184px; }
+  .ticket-main { padding: 18px 16px; gap: 10px; }
+  .ticket-stub { padding: 10px; }
+  .ticket-poster { min-height: 118px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn { transition: none; }

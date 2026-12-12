@@ -46,14 +46,15 @@
                         </div>
                     </div>
 
-                    <aside class="ticket-stub" aria-label="Event poster stub">
+                    <aside class="ticket-stub" aria-label="Event boarding pass stub">
+                        <div class="ticket-stub-head">PIB &middot; Pass</div>
                         {% if event.banner %}
                             <div class="ticket-poster">
                                 <img src="{{ event.banner }}" alt="{{ event.title }}" loading="lazy" />
                             </div>
                         {% else %}
                             <div class="ticket-poster ticket-poster--fallback">
-                                <img src="{{ url_for('static', filename='assets/PIB_Monogram_Ivory.svg') }}" alt="" width="42" height="50" />
+                                <img src="{{ url_for('static', filename='assets/PIB_Monogram_Ivory.svg') }}" alt="" width="40" height="48" />
                             </div>
                         {% endif %}
                         <div class="ticket-stub-meta">{{ 'Paid Pass' if event.is_paid == 'yes' else 'Open Entry' }}</div>
@@ -102,14 +103,15 @@
                         </div>
                     </div>
 
-                    <aside class="ticket-stub" aria-label="Event poster stub">
+                    <aside class="ticket-stub" aria-label="Event boarding pass stub">
+                        <div class="ticket-stub-head">PIB &middot; Pass</div>
                         {% if event.banner %}
                             <div class="ticket-poster">
                                 <img src="{{ event.banner }}" alt="{{ event.title }}" loading="lazy" />
                             </div>
                         {% else %}
                             <div class="ticket-poster ticket-poster--fallback">
-                                <img src="{{ url_for('static', filename='assets/PIB_Monogram_Ivory.svg') }}" alt="" width="42" height="50" />
+                                <img src="{{ url_for('static', filename='assets/PIB_Monogram_Ivory.svg') }}" alt="" width="40" height="48" />
                             </div>
                         {% endif %}
                         <div class="ticket-stub-meta">Past Event</div>
