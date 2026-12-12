@@ -2,7 +2,7 @@
 {% block title %}Manage Admins — Admin Portal{% endblock %}
 
 {% block content %}
-<section class="dark phero" style="padding-block: 44px 52px;">
+<section class="dark phero phero--compact">
     <div class="wrap">
         <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
             <div class="stack" style="gap: 8px;">
@@ -16,7 +16,7 @@
 
 <section class="light sec sec--tight">
     <div class="wrap">
-        <div class="formwrap" style="grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 48px;">
+        <div class="formwrap formwrap--admins">
             <div class="panel stack">
                 <p class="eyebrow"><span class="dia" aria-hidden="true"></span> New Account</p>
                 <h2 class="h3">Create New Admin</h2>
@@ -97,7 +97,7 @@
                         <form method="POST" class="cta-row" style="gap: 10px;">
                             <input type="hidden" name="action" value="update_phone" />
                             <input type="hidden" name="admin_id" value="{{ admin._id }}" />
-                            <input type="tel" name="phone" class="inp" value="{{ admin.get('phone', '') }}" placeholder="+91 9876543210" required style="flex: 1 1 200px; min-height: 38px;" />
+                            <input type="tel" name="phone" class="inp" value="{{ admin.get('phone', '') }}" placeholder="+91 9876543210" required style="flex: 1 1 200px;" />
                             <button type="submit" class="btn btn--line-dark btn--sm">Save Phone</button>
                         </form>
                     </article>

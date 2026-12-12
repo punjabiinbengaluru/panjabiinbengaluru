@@ -2,7 +2,7 @@
 {% block title %}Membership Approvals — Admin Portal{% endblock %}
 
 {% block content %}
-<section class="dark phero" style="padding-block: 44px 52px;">
+<section class="dark phero phero--compact">
     <div class="wrap">
         <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
             <div class="stack" style="gap: 8px;">
@@ -43,8 +43,8 @@
         </form>
 
         {% if applications %}
-        <div class="tbl-wrap">
-            <table class="tbl">
+        <div class="tbl-wrap tbl-wrap--cards">
+            <table class="tbl tbl--cards">
                 <thead>
                     <tr>
                         <th>Applicant</th>
@@ -57,13 +57,13 @@
                 <tbody>
                     {% for app in applications %}
                     <tr>
-                        <td>
+                        <td data-label="Applicant">
                             <strong>{{ app.name }} ({{ app.age }})</strong>
                             <div class="small sub">{{ app.email }}</div>
                             <div class="small sub">{{ app.phone }}</div>
                             <div class="mono" style="margin-top: 4px; color: var(--wine);">{{ app.area }}</div>
                         </td>
-                        <td style="max-width: 240px;">
+                        <td data-label="Professional" style="max-width: 240px;">
                             <strong>{{ app.profession }}</strong>
                             <div class="small sub">at {{ app.company }}</div>
                             {% if app.skills %}
@@ -73,7 +73,7 @@
                                 <div class="small sub" style="margin-top: 4px;"><strong>Aspiration:</strong> {{ app.career_aspiration }}</div>
                             {% endif %}
                         </td>
-                        <td style="max-width: 190px;">
+                        <td data-label="Socials & Community" style="max-width: 190px;">
                             {% if app.social_links %}
                             <div class="badge-row" style="margin-bottom: 8px;">
                                 {% if app.social_links.linkedin %}<a href="{{ app.social_links.linkedin }}" target="_blank" rel="noopener" class="link small">LinkedIn</a>{% endif %}
@@ -100,14 +100,14 @@
                                 {% endif %}
                             </div>
                         </td>
-                        <td style="max-width: 300px;">
+                        <td data-label="Overview & Reason" style="max-width: 300px;">
                             {% if app.profile_overview %}
                                 <div class="small" style="margin-bottom: 8px;"><strong>Overview:</strong> {{ app.profile_overview }}</div>
                             {% endif %}
                             <p class="small sub" style="white-space: pre-wrap;">"{{ app.reason }}"</p>
                             <div class="mono" style="margin-top: 6px; color: var(--text-2);">Source: {{ app.source }}</div>
                         </td>
-                        <td>
+                        <td data-label="Decision">
                             <div class="stack" style="gap: 10px; min-width: 170px;">
                                 <form method="POST" action="{{ url_for('process_membership', app_id=app._id, action='approve') }}" class="stack" style="gap: 8px;">
                                     <label class="check" style="font-size: 13px;">

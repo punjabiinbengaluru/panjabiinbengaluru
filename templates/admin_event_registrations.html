@@ -2,7 +2,7 @@
 {% block title %}Manage Registrations — Admin Portal{% endblock %}
 
 {% block content %}
-<section class="dark phero" style="padding-block: 44px 52px;">
+<section class="dark phero phero--compact">
     <div class="wrap">
         <div class="portal-head" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
             <div class="stack" style="gap: 8px;">
@@ -54,8 +54,8 @@
             <video id="qrVideo" playsinline muted style="display: none; width: 100%; max-width: 380px; border-radius: 12px; border: 1px solid var(--line-ivory); background: #000;"></video>
             <canvas id="qrCanvas" hidden></canvas>
 
-            <form id="manualCheckinForm" data-no-preloader="true" onsubmit="return submitCheckinToken(event);" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
-                <input id="manualTokenInput" type="text" class="inp" placeholder="Scan QR or enter 8-char pass code / QR URL..." style="flex: 1 1 260px;" required />
+            <form id="manualCheckinForm" data-no-preloader="true" onsubmit="return submitCheckinToken(event);" class="cta-row" style="gap: 10px; align-items: center;">
+                <input id="manualTokenInput" type="text" class="inp" placeholder="Scan QR or enter 8-char pass code / QR URL..." style="flex: 1 1 240px;" required />
                 <button type="submit" class="btn btn--sage">Mark Checked In</button>
             </form>
 
@@ -67,8 +67,8 @@
             <input type="text" id="searchInput" class="inp" onkeyup="filterTable()" placeholder="Search by name, email, or phone..." />
         </div>
 
-        <div class="tbl-wrap">
-            <table class="tbl" id="registrationsTable">
+        <div class="tbl-wrap tbl-wrap--cards">
+            <table class="tbl tbl--cards" id="registrationsTable">
                 <thead>
                     <tr>
                         <th>Member Details</th>
@@ -79,9 +79,9 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for reg in registrations|sort(attribute='timestamp') %}
+                    {% for reg in registrations %}
                     <tr data-reg-id="{{ reg.id }}">
-                        <td>
+                        <td data-label="Attendee">
                             <strong>{{ reg.name }}</strong>
                             <div class="small sub">{{ reg.email }}</div>
                             <div class="small sub">{{ reg.phone }}</div>
@@ -89,8 +89,8 @@
                                 <div class="mono" style="margin-top: 4px; color: var(--wine);">Pass: {{ reg.checkin_token[:8].upper() }}</div>
                             {% endif %}
                         </td>
-                        <td class="mono" style="color: var(--text-2);">{{ reg.timestamp.strftime('%Y-%m-%d %H:%M') if reg.timestamp else 'N/A' }}</td>
-                        <td data-reg-status-cell>
+                        <td data-label="Registered" class="mono" style="color: var(--text-2);">{{ reg.timestamp.strftime('%Y-%m-%d %H:%M') if reg.timestamp else 'N/A' }}</td>
+                        <td data-label="Status" data-reg-status-cell>
                             {% if reg.status == 'approved' %}
                                 <span class="st-badge st-badge--ok">Approved</span>
                             {% elif reg.status == 'pending' %}
@@ -110,14 +110,14 @@
                                 <div class="small" style="margin-top: 6px; color: var(--wine);">Reason: {{ reg.rejection_reason }}</div>
                             {% endif %}
                         </td>
-                        <td>
+                        <td data-label="Payment Proof">
                             {% if reg.has_screenshot or reg.payment_screenshot %}
                                 <a href="{{ url_for('admin_registration_screenshot', event_id=event._id, reg_id=reg.id) }}" target="_blank" rel="noopener" class="link small">View Image &rarr;</a>
                             {% else %}
                                 <span class="small sub">&mdash;</span>
                             {% endif %}
                         </td>
-                        <td data-reg-actions-cell>
+                        <td data-label="Actions" data-reg-actions-cell>
                             <div class="cta-row" style="gap: 8px;">
                                 {% if reg.status == 'pending' %}
                                 <form method="POST" onsubmit="return confirm('Approve registration?');">
