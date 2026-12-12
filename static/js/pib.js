@@ -70,4 +70,29 @@
       });
     });
   });
+
+  document.querySelectorAll('[data-mobile-collapse]').forEach(function (panel) {
+    var toggleBtn = panel.querySelector('[data-collapse-toggle]');
+    var body = panel.querySelector('[data-collapse-body]');
+    var pill = panel.querySelector('[data-collapse-pill]');
+    if (!toggleBtn || !body) return;
+    var closedLabel = toggleBtn.getAttribute('data-closed-label') || '+ Expand';
+    var openLabel = toggleBtn.getAttribute('data-open-label') || '− Close';
+
+    function syncAria() {
+      var isMobile = window.innerWidth <= 900;
+      var collapsed = isMobile && body.classList.contains('is-collapsed');
+      toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (pill) pill.textContent = collapsed ? closedLabel : openLabel;
+    }
+
+    toggleBtn.addEventListener('click', function () {
+      if (window.innerWidth > 900) return;
+      body.classList.toggle('is-collapsed');
+      syncAria();
+    });
+
+    window.addEventListener('resize', syncAria);
+    syncAria();
+  });
 })();

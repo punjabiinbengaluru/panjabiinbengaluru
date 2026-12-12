@@ -62,12 +62,36 @@
             <div id="scanStatusBanner" class="notice-box" style="display: none;" role="status" aria-live="polite"></div>
         </div>
 
-        <div class="field" style="margin-bottom: 20px;">
-            <label for="searchInput">Filter Registrations</label>
-            <input type="text" id="searchInput" class="inp" onkeyup="filterTable()" placeholder="Search by name, email, or phone..." />
+        <div class="filter-bar">
+            <div class="field">
+                <label for="searchInput">Search Attendee</label>
+                <input type="text" id="searchInput" class="inp" oninput="filterTable()" placeholder="Name, email, phone, pass..." />
+            </div>
+            <div class="field">
+                <label for="regStatusFilter">Registration Status</label>
+                <select id="regStatusFilter" class="inp" onchange="filterTable()">
+                    <option value="">All Statuses</option>
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                    <option value="waitlisted">Waitlisted</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="regCheckinFilter">Check-In Status</label>
+                <select id="regCheckinFilter" class="inp" onchange="filterTable()">
+                    <option value="">All</option>
+                    <option value="yes">Checked In</option>
+                    <option value="no">Not Checked In</option>
+                </select>
+            </div>
+            <div class="cta-row">
+                <button type="button" class="btn btn--line-dark btn--sm" onclick="clearRegFilters()">Clear</button>
+            </div>
         </div>
 
-        <div class="tbl-wrap tbl-wrap--cards">
+        <div class="tbl-wrap tbl-wrap--cards tbl-wrap--scroll">
             <table class="tbl tbl--cards" id="registrationsTable">
                 <thead>
                     <tr>
@@ -80,7 +104,7 @@
                 </thead>
                 <tbody>
                     {% for reg in registrations %}
-                    <tr data-reg-id="{{ reg.id }}">
+                    <tr data-reg-id="{{ reg.id }}" data-status="{{ reg.status }}" data-checked-in="{{ 'yes' if reg.checked_in else 'no' }}">
                         <td data-label="Attendee">
                             <strong>{{ reg.name }}</strong>
                             <div class="small sub">{{ reg.email }}</div>
@@ -216,16 +240,33 @@
 <script>
 function filterTable() {
     var input = document.getElementById("searchInput");
-    var filter = input.value.toLowerCase();
-    var table = document.getElementById("registrationsTable");
-    var tr = table.getElementsByTagName("tr");
-    for (var i = 1; i < tr.length; i++) {
-        var td = tr[i].getElementsByTagName("td")[0];
-        if (td) {
-            var txtValue = td.textContent || td.innerText;
-            tr[i].style.display = txtValue.toLowerCase().indexOf(filter) > -1 ? "" : "none";
-        }
-    }
+    var statusSelect = document.getElementById("regStatusFilter");
+    var checkinSelect = document.getElementById("regCheckinFilter");
+    var filter = input ? input.value.toLowerCase().trim() : "";
+    var statusVal = statusSelect ? statusSelect.value : "";
+    var checkinVal = checkinSelect ? checkinSelect.value : "";
+    var rows = document.querySelectorAll("#registrationsTable tbody tr[data-reg-id]");
+
+    rows.forEach(function (row) {
+        var attendeeCell = row.getElementsByTagName("td")[0];
+        var text = attendeeCell ? (attendeeCell.textContent || attendeeCell.innerText || "").toLowerCase() : "";
+        var rowStatus = row.getAttribute("data-status") || "";
+        var rowCheckedIn = row.getAttribute("data-checked-in") || "no";
+        var matchesText = !filter || text.indexOf(filter) > -1;
+        var matchesStatus = !statusVal || rowStatus === statusVal;
+        var matchesCheckin = !checkinVal || rowCheckedIn === checkinVal;
+        row.style.display = (matchesText && matchesStatus && matchesCheckin) ? "" : "none";
+    });
+}
+
+function clearRegFilters() {
+    var input = document.getElementById("searchInput");
+    var statusSelect = document.getElementById("regStatusFilter");
+    var checkinSelect = document.getElementById("regCheckinFilter");
+    if (input) input.value = "";
+    if (statusSelect) statusSelect.value = "";
+    if (checkinSelect) checkinSelect.value = "";
+    filterTable();
 }
 
 function openRejectModal(regId) {
@@ -272,6 +313,7 @@ function markRowCheckedIn(regId) {
     if (!regId) return;
     var row = document.querySelector('tr[data-reg-id="' + regId + '"]');
     if (!row) return;
+    row.setAttribute('data-checked-in', 'yes');
     var statusCell = row.querySelector('[data-reg-status-cell]');
     if (statusCell && !statusCell.querySelector('.checked-in-label')) {
         var badge = document.createElement('div');
