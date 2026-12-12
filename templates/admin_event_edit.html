@@ -77,9 +77,23 @@
                     <input id="ee_fees" type="text" name="fees_details" class="inp" value="{{ event.fees_details }}" />
                 </div>
                 <div class="field">
-                    <label for="ee_pay">Payment Instructions / UPI ID</label>
+                    <label for="ee_pay">Payment Method / Instructions (UPI ID)</label>
                     <input id="ee_pay" type="text" name="payment_details" class="inp" value="{{ event.payment_details }}" />
                 </div>
+            </div>
+
+            <div class="field">
+                <label for="ee_pay_qr">UPI QR Code Image (Optional)</label>
+                <input id="ee_pay_qr" type="file" name="payment_qr" accept="image/png, image/jpeg, image/webp" class="inp" />
+                {% if event.has_payment_qr %}
+                    <div class="stack" style="gap: 10px; margin-top: 8px;">
+                        <img src="{{ url_for('event_payment_qr', event_id=event._id) }}" alt="Current UPI Payment QR Code" style="width: 148px; height: auto; background: #fff; padding: 6px; border: 1px solid var(--line-ivory); border-radius: 10px;" />
+                        <label class="check">
+                            <input type="checkbox" name="remove_payment_qr" value="yes" />
+                            <span class="small">Remove existing UPI QR code</span>
+                        </label>
+                    </div>
+                {% endif %}
             </div>
 
             <div class="field">
@@ -95,15 +109,17 @@
                 <textarea id="ee_desc" name="description" rows="5" class="inp" required>{{ event.description }}</textarea>
             </div>
 
+            {% set ev_aud = event.audiences or ['bronze', 'silver', 'gold', 'diamond'] %}
+            {% set has_all_tiers = 'bronze' in ev_aud and 'silver' in ev_aud and 'gold' in ev_aud and 'diamond' in ev_aud %}
             <div class="field">
                 <span class="lbl">Publish For <span class="req">*</span></span>
-                <div class="check-grid">
-                    <label class="check-pill"><input type="checkbox" name="audiences" value="bronze" {% if 'bronze' in (event.audiences or ['bronze','silver','gold','diamond']) %}checked{% endif %} /> Bronze</label>
-                    <label class="check-pill"><input type="checkbox" name="audiences" value="silver" {% if 'silver' in (event.audiences or ['bronze','silver','gold','diamond']) %}checked{% endif %} /> Silver</label>
-                    <label class="check-pill"><input type="checkbox" name="audiences" value="gold" {% if 'gold' in (event.audiences or ['bronze','silver','gold','diamond']) %}checked{% endif %} /> Gold</label>
-                    <label class="check-pill"><input type="checkbox" name="audiences" value="diamond" {% if 'diamond' in (event.audiences or ['bronze','silver','gold','diamond']) %}checked{% endif %} /> Diamond</label>
-                    <label class="check-pill"><input type="checkbox" name="audiences" value="all" {% if not event.audiences or ('bronze' in event.audiences and 'silver' in event.audiences and 'gold' in event.audiences and 'diamond' in event.audiences and 'public' not in event.audiences) %}checked{% endif %} /> All Members</label>
-                    <label class="check-pill"><input type="checkbox" name="audiences" value="public" {% if 'public' in (event.audiences or []) %}checked{% endif %} /> Public Event</label>
+                <div class="check-grid" id="editPublishAudiences" data-audience-group>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="bronze" data-tier="tier" {% if 'bronze' in ev_aud and not has_all_tiers %}checked{% endif %} /> Bronze</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="silver" data-tier="tier" {% if 'silver' in ev_aud and not has_all_tiers %}checked{% endif %} /> Silver</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="gold" data-tier="tier" {% if 'gold' in ev_aud and not has_all_tiers %}checked{% endif %} /> Gold</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="diamond" data-tier="tier" {% if 'diamond' in ev_aud and not has_all_tiers %}checked{% endif %} /> Diamond</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="all" id="editAudAll" {% if has_all_tiers %}checked{% endif %} /> All Members</label>
+                    <label class="check-pill"><input type="checkbox" name="audiences" value="public" {% if 'public' in ev_aud %}checked{% endif %} /> Public Event</label>
                 </div>
                 <p class="hint">Public events appear on the main website and allow non-member registration.</p>
             </div>

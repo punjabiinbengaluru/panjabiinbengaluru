@@ -192,6 +192,17 @@ def decode_data_uri(data_uri, default_mime="image/jpeg"):
         return None, mime
 
 
+def read_image_upload_data_uri(file_storage, default_mime="image/jpeg"):
+    """Encode an uploaded Werkzeug FileStorage image into a base64 data URI, or return None."""
+    if not file_storage or not file_storage.filename:
+        return None
+    raw_bytes = file_storage.read()
+    if not raw_bytes:
+        return None
+    mime = file_storage.mimetype or default_mime
+    return f"data:{mime};base64,{base64.b64encode(raw_bytes).decode('utf-8')}"
+
+
 def get_banner_event_ids(db, query):
     """Return a set of string event IDs matching query that have a stored banner without fetching blobs."""
     try:
@@ -209,6 +220,24 @@ def get_banner_event_ids(db, query):
         return {str(doc["_id"]) for doc in cursor}
     except Exception:
         return set()
+
+
+def event_has_payment_qr(db, event, event_oid):
+    """Return True if an event stores a payment QR image without transferring base64 payloads."""
+    if event.get("has_payment_qr") is True:
+        return True
+    if event.get("has_payment_qr") is False:
+        return False
+    try:
+        return (
+            db["events"].find_one(
+                {"_id": event_oid, "payment_qr_data": {"$nin": [None, ""]}},
+                {"_id": 1},
+            )
+            is not None
+        )
+    except Exception:
+        return False
 
 
 def get_event_screenshot_reg_ids(db, event_oid):
@@ -433,7 +462,7 @@ def normalize_event_audiences(raw_audiences):
         if audience not in unique_audiences:
             unique_audiences.append(audience)
 
-    return unique_audiences or list(EVENT_MEMBER_AUDIENCES)
+    return unique_audiences or (list(EVENT_MEMBER_AUDIENCES) + ["public"])
 
 
 def event_audiences(event):
@@ -574,7 +603,7 @@ def get_public_event_lists(db):
         db["events"]
         .find(
             {"status": "approved"},
-            {"banner_data": 0, "banner": 0, "audit_log": 0, "registrations": 0},
+            {"banner_data": 0, "banner": 0, "payment_qr_data": 0, "audit_log": 0, "registrations": 0},
         )
         .sort("event_datetime", 1)
     )
@@ -647,8 +676,8 @@ def public_events():
     )
 
 
-@app.route("/events/<event_id>/banner")
-def event_banner(event_id):
+def _serve_event_image(event_id, projection, extractor, default_mime="image/jpeg"):
+    """Serve a cached, access-checked binary image stored on an event document."""
     event_oid = parse_object_id(event_id)
     if not event_oid:
         abort(404)
@@ -656,7 +685,7 @@ def event_banner(event_id):
     db = get_db()
     event = db["events"].find_one(
         {"_id": event_oid},
-        {"banner_data": 1, "banner": 1, "status": 1, "audiences": 1},
+        {**projection, "status": 1, "audiences": 1},
     )
     if not event:
         abort(404)
@@ -668,8 +697,7 @@ def event_banner(event_id):
         if not event_is_public(event) and not session.get("member_email"):
             abort(403)
 
-    raw_banner = event.get("banner_data") or event.get("banner")
-    img_bytes, mimetype = decode_data_uri(raw_banner)
+    img_bytes, mimetype = decode_data_uri(extractor(event), default_mime=default_mime)
     if not img_bytes:
         abort(404)
 
@@ -685,6 +713,26 @@ def event_banner(event_id):
             "Cache-Control": cache_control,
             "ETag": etag,
         },
+    )
+
+
+@app.route("/events/<event_id>/banner")
+def event_banner(event_id):
+    return _serve_event_image(
+        event_id,
+        {"banner_data": 1, "banner": 1},
+        lambda ev: ev.get("banner_data") or ev.get("banner"),
+        default_mime="image/jpeg",
+    )
+
+
+@app.route("/events/<event_id>/payment-qr")
+def event_payment_qr(event_id):
+    return _serve_event_image(
+        event_id,
+        {"payment_qr_data": 1},
+        lambda ev: ev.get("payment_qr_data"),
+        default_mime="image/png",
     )
 
 
@@ -977,6 +1025,7 @@ def dashboard():
             {
                 "banner_data": 0,
                 "banner": 0,
+                "payment_qr_data": 0,
                 "audit_log": 0,
                 "registrations.payment_screenshot": 0,
             },
@@ -1058,6 +1107,7 @@ def event_details(event_id):
         {
             "banner_data": 0,
             "banner": 0,
+            "payment_qr_data": 0,
             "audit_log": 0,
             "registrations.payment_screenshot": 0,
         },
@@ -1085,6 +1135,9 @@ def event_details(event_id):
 
     if event.get("has_banner") or str(event["_id"]) in get_banner_event_ids(db, {"_id": event_oid}):
         event["banner"] = url_for("event_banner", event_id=event["_id"])
+
+    if event.get("is_paid") == "yes" and event_has_payment_qr(db, event, event_oid):
+        event["payment_qr"] = url_for("event_payment_qr", event_id=event["_id"])
 
     registration_open = not event_has_passed(event)
 
@@ -2512,13 +2565,12 @@ def admin_events():
             flash("Invalid date or time format.", "error")
             return redirect(url_for("admin_events"))
 
-        banner_file = request.files.get("banner")
-        banner_data = None
-        if banner_file and banner_file.filename:
-            # Enforce max file size in code if necessary, Vercel gives 4.5MB payload limit on requests usually.
-            banner_bytes = base64.b64encode(banner_file.read()).decode("utf-8")
-            banner_mime = banner_file.mimetype
-            banner_data = f"data:{banner_mime};base64,{banner_bytes}"
+        banner_data = read_image_upload_data_uri(request.files.get("banner"), default_mime="image/jpeg")
+        payment_qr_data = (
+            read_image_upload_data_uri(request.files.get("payment_qr"), default_mime="image/png")
+            if is_paid
+            else None
+        )
 
         event_doc = {
             "title": title,
@@ -2531,6 +2583,8 @@ def admin_events():
             "require_payment_screenshot": require_payment_screenshot,
             "fees_details": fees_details,
             "payment_details": payment_details,
+            "payment_qr_data": payment_qr_data,
+            "has_payment_qr": bool(payment_qr_data),
             "max_capacity": max_capacity,
             "waitlist_capacity": waitlist_capacity,
             "banner_data": banner_data,
@@ -2554,7 +2608,7 @@ def admin_events():
 
     events = list(
         db["events"]
-        .find({}, {"banner_data": 0, "banner": 0, "registrations": 0, "audit_log": 0})
+        .find({}, {"banner_data": 0, "banner": 0, "payment_qr_data": 0, "registrations": 0, "audit_log": 0})
         .sort("event_datetime", -1)
     )
     return render_template(
@@ -2573,7 +2627,7 @@ def edit_event(event_id):
     db = get_db()
     event = db["events"].find_one(
         {"_id": event_oid},
-        {"banner_data": 0, "banner": 0, "registrations": 0, "audit_log": 0},
+        {"banner_data": 0, "banner": 0, "payment_qr_data": 0, "registrations": 0, "audit_log": 0},
     )
 
     if not event:
@@ -2582,6 +2636,9 @@ def edit_event(event_id):
 
     if event.get("has_banner") or str(event["_id"]) in get_banner_event_ids(db, {"_id": event_oid}):
         event["has_banner"] = True
+
+    if event_has_payment_qr(db, event, event_oid):
+        event["has_payment_qr"] = True
 
     if request.method == "POST":
         update_data = {
@@ -2602,14 +2659,19 @@ def edit_event(event_id):
             "payment_details": request.form.get("payment_details", ""),
         }
 
-        banner_file = request.files.get("banner")
-        if banner_file and banner_file.filename:
-            banner_bytes = base64.b64encode(banner_file.read()).decode("utf-8")
-            banner_mime = banner_file.mimetype or "image/jpeg"
-            banner_data = f"data:{banner_mime};base64,{banner_bytes}"
+        banner_data = read_image_upload_data_uri(request.files.get("banner"), default_mime="image/jpeg")
+        if banner_data:
             update_data["banner_data"] = banner_data
             update_data["banner"] = banner_data
             update_data["has_banner"] = True
+
+        payment_qr_data = read_image_upload_data_uri(request.files.get("payment_qr"), default_mime="image/png")
+        if request.form.get("remove_payment_qr") == "yes":
+            update_data["payment_qr_data"] = None
+            update_data["has_payment_qr"] = False
+        elif payment_qr_data:
+            update_data["payment_qr_data"] = payment_qr_data
+            update_data["has_payment_qr"] = True
 
         try:
             dt_str = f"{update_data['date']} {update_data['time']}"
@@ -2794,6 +2856,7 @@ def admin_event_registrations(event_id):
         {
             "banner_data": 0,
             "banner": 0,
+            "payment_qr_data": 0,
             "audit_log": 0,
             "registrations.payment_screenshot": 0,
         },

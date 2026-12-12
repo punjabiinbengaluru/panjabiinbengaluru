@@ -59,15 +59,15 @@
 
                     <div class="field">
                         <span class="lbl">Publish For <span class="req">*</span></span>
-                        <div class="check-grid">
-                            <label class="check-pill"><input type="checkbox" name="audiences" value="bronze" checked /> Bronze</label>
-                            <label class="check-pill"><input type="checkbox" name="audiences" value="silver" checked /> Silver</label>
-                            <label class="check-pill"><input type="checkbox" name="audiences" value="gold" checked /> Gold</label>
-                            <label class="check-pill"><input type="checkbox" name="audiences" value="diamond" checked /> Diamond</label>
-                            <label class="check-pill"><input type="checkbox" name="audiences" value="all" /> All Members</label>
-                            <label class="check-pill"><input type="checkbox" name="audiences" value="public" /> Public Event</label>
+                        <div class="check-grid" id="publishAudiences" data-audience-group>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="bronze" data-tier="tier" /> Bronze</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="silver" data-tier="tier" /> Silver</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="gold" data-tier="tier" /> Gold</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="diamond" data-tier="tier" /> Diamond</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="all" id="audAll" checked /> All Members</label>
+                            <label class="check-pill"><input type="checkbox" name="audiences" value="public" id="audPublic" checked /> Public Event</label>
                         </div>
-                        <p class="hint">Public events appear on the main website and allow non-member registration.</p>
+                        <p class="hint">Defaults to All Members and Public Event. Select specific tiers above if you want to restrict access.</p>
                     </div>
 
                     <div class="fgrid">
@@ -100,6 +100,11 @@
                         <div class="field">
                             <label for="e_pay_det">Payment Method / Instructions</label>
                             <textarea id="e_pay_det" name="payment_details" class="inp" placeholder="e.g. UPI ID or payment instructions"></textarea>
+                        </div>
+                        <div class="field">
+                            <label for="e_pay_qr">UPI QR Code Image (Optional)</label>
+                            <input id="e_pay_qr" type="file" name="payment_qr" accept="image/png, image/jpeg, image/webp" class="inp" />
+                            <p class="hint">Upload a UPI QR image so attendees can scan and pay directly on the event page.</p>
                         </div>
                         <div class="field">
                             <label for="e_req_ss">Require Payment Screenshot?</label>

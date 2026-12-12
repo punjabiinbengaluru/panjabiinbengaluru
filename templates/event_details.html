@@ -50,9 +50,17 @@
                 {% if event.is_paid == 'yes' %}
                     <div class="notice-box" style="margin-bottom: 24px; border-color: var(--champagne);">
                         <p class="eyebrow" style="margin-bottom: 8px;"><span class="dia" aria-hidden="true"></span> Payment Instructions</p>
-                        <p class="body" style="white-space: pre-line;">{{ event.payment_details }}</p>
+                        {% if event.payment_details %}
+                            <p class="body" style="white-space: pre-line;">{{ event.payment_details }}</p>
+                        {% endif %}
                         {% if event.fees_details %}
                             <p class="mono" style="margin-top: 8px; color: var(--wine);">Fee: {{ event.fees_details }}</p>
+                        {% endif %}
+                        {% if event.payment_qr %}
+                            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-ivory);">
+                                <p class="mono" style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); margin-bottom: 10px;">Scan UPI QR to Pay</p>
+                                <img src="{{ event.payment_qr }}" alt="UPI Payment QR Code for {{ event.title }}" loading="lazy" style="display: block; width: 100%; max-width: 210px; height: auto; background: #fff; padding: 8px; border: 1px solid var(--line-ivory); border-radius: 10px;" />
+                            </div>
                         {% endif %}
                     </div>
                 {% endif %}

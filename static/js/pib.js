@@ -20,4 +20,22 @@
       });
     }, 6000);
   }
+
+  document.querySelectorAll('[data-audience-group]').forEach(function (group) {
+    var allBox = group.querySelector('input[value="all"]');
+    var tierBoxes = group.querySelectorAll('input[data-tier="tier"]');
+    if (!allBox || !tierBoxes.length) return;
+    allBox.addEventListener('change', function () {
+      if (allBox.checked) {
+        tierBoxes.forEach(function (box) { box.checked = false; });
+      }
+    });
+    tierBoxes.forEach(function (box) {
+      box.addEventListener('change', function () {
+        if (box.checked) {
+          allBox.checked = false;
+        }
+      });
+    });
+  });
 })();
