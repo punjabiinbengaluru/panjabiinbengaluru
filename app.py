@@ -567,24 +567,8 @@ def favicon():
     return send_from_directory(assets_dir, "PIB_Monogram_Wine.svg", mimetype="image/svg+xml")
 
 
-@app.route("/")
-def home():
-    return render_template("home.html")
-
-
-@app.route("/about/")
-def about():
-    return render_template("about.html")
-
-
-@app.route("/team/")
-def team():
-    return render_template("team.html", team_members=TEAM_MEMBERS)
-
-
-@app.route("/events/")
-def public_events():
-    db = get_db()
+def get_public_event_lists(db):
+    """Fetch and categorize approved public events into upcoming live and latest-first past lists."""
     now = datetime.now()
     events = list(
         db["events"]
@@ -610,20 +594,51 @@ def public_events():
             event["date_str"] = event.get("date", "TBD")
             event["time_str"] = event.get("time", "TBD")
 
-        if event.get("is_paid") == True:
+        if event.get("is_paid") is True:
             event["is_paid"] = "yes"
-        elif event.get("is_paid") == False:
+        elif event.get("is_paid") is False:
             event["is_paid"] = "no"
 
         if event.get("has_banner") or str(event["_id"]) in banner_ids:
             event["banner"] = url_for("event_banner", event_id=event["_id"])
 
         if event.get("event_datetime") and event["event_datetime"].replace(tzinfo=None) >= now:
+            event["is_live"] = True
             public_live_events.append(event)
         else:
+            event["is_live"] = False
             public_past_events.append(event)
 
     public_past_events.reverse()
+    return public_live_events, public_past_events
+
+
+@app.route("/")
+def home():
+    featured_events = []
+    try:
+        db = get_db()
+        live_events, past_events = get_public_event_lists(db)
+        featured_events = (live_events + past_events)[:4]
+    except PyMongoError as e:
+        app.logger.error(f"MongoDB error loading home featured events: {e}")
+    return render_template("home.html", featured_events=featured_events)
+
+
+@app.route("/about/")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/team/")
+def team():
+    return render_template("team.html", team_members=TEAM_MEMBERS)
+
+
+@app.route("/events/")
+def public_events():
+    db = get_db()
+    public_live_events, public_past_events = get_public_event_lists(db)
 
     return render_template(
         "events.html",

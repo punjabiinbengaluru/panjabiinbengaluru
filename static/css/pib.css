@@ -460,9 +460,11 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   color: var(--ivory);
   border: 1px solid var(--line-dark);
   border-bottom: 4px solid var(--pillar, var(--champagne));
+  border-radius: 16px;
   overflow: hidden;
 }
 .ticket--raised { background: var(--midnight-2); }
+.ticket .tag { border-radius: 999px; padding-inline: 12px; }
 .ticket-main { display: flex; flex-direction: column; gap: 12px; padding: 24px 26px; min-width: 0; }
 .ticket-main h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 2.4vw, 38px); line-height: 1.06; letter-spacing: -0.01em; text-wrap: balance; margin-top: 2px; }
 .ticket-main .when { font-family: var(--mono); font-size: 12px; line-height: 1.65; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pillar, var(--champagne)); }
@@ -477,7 +479,7 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   gap: 8px;
   padding: 12px;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   border-left: 1px dashed rgba(200, 173, 127, 0.45);
   background: rgba(13, 17, 32, 0.38);
   --ticket-notch: var(--ivory);
@@ -487,16 +489,16 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
 .ticket-stub::after {
   content: "";
   position: absolute;
-  left: -8px;
-  width: 15px;
-  height: 15px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--ticket-notch);
   z-index: 2;
   pointer-events: none;
 }
-.ticket-stub::before { top: -8px; }
-.ticket-stub::after { bottom: -8px; }
+.ticket-stub::before { top: -9px; }
+.ticket-stub::after { bottom: -9px; }
 
 .ticket-stub-head {
   font-family: var(--mono);
@@ -514,8 +516,8 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   min-height: 146px;
   overflow: hidden;
   border: 1px solid var(--line-dark);
+  border-radius: 12px;
   background: var(--wine);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
 }
 .ticket-poster img {
   position: absolute;
@@ -602,10 +604,10 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   .login-l, .login-r { padding: 40px 20px; }
   .cta-row .btn { width: 100%; }
   .arches { grid-template-columns: minmax(0, 1fr); }
-  .ticket { grid-template-columns: minmax(0, 1fr) 128px; min-height: 184px; }
+  .ticket { grid-template-columns: minmax(0, 1fr) 128px; min-height: 184px; border-radius: 14px; }
   .ticket-main { padding: 18px 16px; gap: 10px; }
   .ticket-stub { padding: 10px; }
-  .ticket-poster { min-height: 118px; }
+  .ticket-poster { min-height: 118px; border-radius: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn { transition: none; }

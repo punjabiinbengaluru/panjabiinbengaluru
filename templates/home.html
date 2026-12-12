@@ -126,49 +126,23 @@
             <a href="{{ url_for('public_events') }}" class="link">View all public events &rarr;</a>
         </div>
 
-        <div class="evgrid">
-            <article class="ev" style="--pillar: var(--coral);">
-                <div class="ev-top">
-                    <span class="tag tag--coral"><span class="dia" aria-hidden="true"></span> PIB &middot; Fun</span>
-                    <span class="pub">Social</span>
+        {% if featured_events %}
+            <div class="ticket-grid">
+                {% for event in featured_events %}
+                    {% set is_live = event.is_live %}
+                    {% set is_raised = loop.index is even %}
+                    {% include '_event_ticket.html' %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty">
+                <div class="stack">
+                    <h3 class="h3">Stay tuned — we are curating the next room.</h3>
+                    <p class="body sub">Game nights, founder sessions, and curated dinners are announced on the events page first.</p>
                 </div>
-                <h3>Game <em>Night</em></h3>
-                <p>Mafia, Bhabi, UNO, and more. Fifteen seats, three games, and a lot of chai. Come early.</p>
-                <div class="when">Monthly &middot; Evenings</div>
-                <div class="where">Indiranagar &amp; Koramangala, Bengaluru</div>
-                <div class="more">
-                    <a href="{{ url_for('public_events') }}">See upcoming dates &rarr;</a>
-                </div>
-            </article>
-
-            <article class="ev ev--raised" style="--pillar: var(--sage);">
-                <div class="ev-top">
-                    <span class="tag tag--sage"><span class="dia" aria-hidden="true"></span> PIB &middot; Knowledge</span>
-                    <span class="pub">Talks</span>
-                </div>
-                <h3>Founder <em>Sessions</em></h3>
-                <p>An honest hour with founders and operators who built their lives and companies in Bengaluru.</p>
-                <div class="when">Saturday &middot; Late Afternoon</div>
-                <div class="where">Koramangala, Bengaluru</div>
-                <div class="more">
-                    <a href="{{ url_for('public_events') }}">See upcoming dates &rarr;</a>
-                </div>
-            </article>
-
-            <article class="ev" style="--pillar: var(--champagne);">
-                <div class="ev-top">
-                    <span class="tag tag--champagne"><span class="dia" aria-hidden="true"></span> PIB &middot; Networking</span>
-                    <span class="pub">Curated</span>
-                </div>
-                <h3>The Founders' <em>Table</em></h3>
-                <p>Small-table dinners designed around real introductions for founders, professionals, and creators.</p>
-                <div class="when">By Invitation &middot; Member Access</div>
-                <div class="where">Bengaluru</div>
-                <div class="more">
-                    <a href="{{ url_for('join') }}">Apply for membership &rarr;</a>
-                </div>
-            </article>
-        </div>
+                <a href="{{ url_for('public_events') }}" class="btn btn--midnight">Explore Public Events</a>
+            </div>
+        {% endif %}
     </div>
 </section>
 
