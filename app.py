@@ -799,10 +799,32 @@ def role_required(role_name):
     return decorator
 
 
+def _serve_static_asset(subdir, filename, mimetype):
+    """Serve a root-level icon or manifest asset with public caching headers."""
+    static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+    target_dir = os.path.join(static_dir, subdir) if subdir else static_dir
+    resp = send_from_directory(target_dir, filename, mimetype=mimetype, max_age=86400)
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
 @app.route("/favicon.ico")
 def favicon():
-    assets_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "assets")
-    return send_from_directory(assets_dir, "PIB_Monogram_Wine.svg", mimetype="image/svg+xml")
+    return _serve_static_asset("assets", "PIB_Monogram_Wine.svg", "image/svg+xml")
+
+
+@app.route("/apple-touch-icon.png")
+@app.route("/apple-touch-icon-precomposed.png")
+@app.route("/apple-touch-icon-120x120.png")
+@app.route("/apple-touch-icon-152x152.png")
+@app.route("/apple-touch-icon-180x180.png")
+def apple_touch_icon():
+    return _serve_static_asset("assets", "apple-touch-icon.png", "image/png")
+
+
+@app.route("/site.webmanifest")
+def site_webmanifest():
+    return _serve_static_asset("", "site.webmanifest", "application/manifest+json")
 
 
 def get_public_event_lists(db):
