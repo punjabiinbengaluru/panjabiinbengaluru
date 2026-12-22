@@ -149,6 +149,7 @@ def ensure_indexes(db):
         (db["admins"], "email", {}),
         (db["whatsapp_invites"], "token", {}),
         (db["whatsapp_invites"], [("member_email", 1), ("created_at", -1)], {}),
+        (db["event_screenshots"], [("event_id", 1), ("reg_id", 1)], {"unique": True}),
     ]
     for collection, keys, opts in index_specs:
         try:
@@ -242,6 +243,13 @@ def event_has_payment_qr(db, event, event_oid):
 
 def get_event_screenshot_reg_ids(db, event_oid):
     """Return registration IDs that have a payment screenshot without transferring base64 payloads."""
+    ids = set()
+    try:
+        for doc in db["event_screenshots"].find({"event_id": str(event_oid)}, {"reg_id": 1}):
+            if doc.get("reg_id"):
+                ids.add(doc["reg_id"])
+    except Exception:
+        pass
     try:
         pipeline = [
             {"$match": {"_id": event_oid}},
@@ -275,10 +283,10 @@ def get_event_screenshot_reg_ids(db, event_oid):
         ]
         result = list(db["events"].aggregate(pipeline))
         if result:
-            return set(result[0].get("screenshot_ids") or [])
+            ids.update(result[0].get("screenshot_ids") or [])
     except Exception:
         pass
-    return set()
+    return ids
 
 
 TEAM_MEMBERS = [
@@ -1478,7 +1486,20 @@ def register_event(event_id):
         return redirect(url_for("event_details", event_id=event_id))
 
     event_oid = parse_object_id(event_id)
-    event = db["events"].find_one({"_id": event_oid}) if event_oid else None
+    event = (
+        db["events"].find_one(
+            {"_id": event_oid},
+            {
+                "banner_data": 0,
+                "banner": 0,
+                "payment_qr_data": 0,
+                "audit_log": 0,
+                "registrations.payment_screenshot": 0,
+            },
+        )
+        if event_oid
+        else None
+    )
 
     if not event or event.get("status") != "approved":
         flash("Event not found.", "error")
@@ -1579,16 +1600,18 @@ def register_event(event_id):
         "status": "pending",
     }
 
+    screenshot_data = None
     if is_paid and require_screenshot:
         screenshot_data = read_image_upload_data_uri(
             request.files.get("payment_screenshot"), default_mime="image/jpeg"
         )
-        if screenshot_data:
-            registration["payment_screenshot"] = screenshot_data
-            registration["has_payment_screenshot"] = True
-        else:
+        if not screenshot_data:
             flash("Payment screenshot is required for paid events.", "error")
             return redirect(url_for("dashboard") if member else url_for("event_details", event_id=event_id))
+        if len(screenshot_data) > 14 * 1024 * 1024:
+            flash("Payment screenshot is too large. Please upload an image under 10 MB.", "error")
+            return redirect(url_for("dashboard") if member else url_for("event_details", event_id=event_id))
+        registration["has_payment_screenshot"] = True
 
     # Determine status
     if len(active_regs) < max_cap:
@@ -1609,15 +1632,38 @@ def register_event(event_id):
             return redirect(url_for("dashboard") if member else url_for("event_details", event_id=event_id))
         registration["status"] = "pending"
 
-    db["events"].update_one(
-        {"_id": event_oid},
-        {
-            "$push": {"registrations": registration},
-            "$inc": {
-                "registered_count": 1 if registration["status"] == "approved" else 0
+    screenshot_inserted_id = None
+    if screenshot_data:
+        inserted = db["event_screenshots"].insert_one(
+            {
+                "event_id": str(event_oid),
+                "reg_id": reg_id,
+                "data_uri": screenshot_data,
+                "created_at": datetime.now(timezone.utc),
+            }
+        )
+        screenshot_inserted_id = getattr(inserted, "inserted_id", None) or (
+            inserted.get("_id") if isinstance(inserted, dict) else None
+        )
+
+    try:
+        db["events"].update_one(
+            {"_id": event_oid},
+            {
+                "$push": {"registrations": registration},
+                "$inc": {
+                    "registered_count": 1 if registration["status"] == "approved" else 0
+                },
             },
-        },
-    )
+        )
+    except Exception:
+        if screenshot_inserted_id is not None:
+            db["event_screenshots"].delete_one({"_id": screenshot_inserted_id})
+        elif screenshot_data:
+            db["event_screenshots"].delete_one(
+                {"event_id": str(event_oid), "reg_id": reg_id}
+            )
+        raise
 
     if not member:
         guest_regs = dict(session.get("guest_event_regs") or {})
@@ -3380,15 +3426,21 @@ def admin_registration_screenshot(event_id, reg_id):
         abort(404)
 
     db = get_db()
-    event = db["events"].find_one(
-        {"_id": event_oid, "registrations.id": reg_id},
-        {"registrations.$": 1},
+    screenshot_doc = db["event_screenshots"].find_one(
+        {"event_id": str(event_oid), "reg_id": reg_id},
+        {"data_uri": 1},
     )
-    if not event or not event.get("registrations"):
-        abort(404)
+    data_uri = screenshot_doc.get("data_uri") if screenshot_doc else None
+    if not data_uri:
+        event = db["events"].find_one(
+            {"_id": event_oid, "registrations.id": reg_id},
+            {"registrations.$": 1},
+        )
+        if not event or not event.get("registrations"):
+            abort(404)
+        data_uri = event["registrations"][0].get("payment_screenshot")
 
-    reg = event["registrations"][0]
-    img_bytes, mimetype = decode_data_uri(reg.get("payment_screenshot"))
+    img_bytes, mimetype = decode_data_uri(data_uri)
     if not img_bytes:
         abort(404)
 
