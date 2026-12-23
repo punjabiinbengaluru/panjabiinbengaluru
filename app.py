@@ -1740,15 +1740,13 @@ def register_event(event_id):
         flash("You are already registered or waitlisted for this event.", "error")
         return redirect(url_for("dashboard") if member else url_for("event_details", event_id=event_id))
 
-    # Calculate capacities
-    active_regs = [
-        r
-        for r in event.get("registrations", [])
-        if r["status"] in ("approved", "pending")
-    ]
-    waitlisted_regs = [
-        r for r in event.get("registrations", []) if r["status"] == "waitlisted"
-    ]
+    # Calculate capacities (including +x extra guests)
+    active_headcount = sum_registration_headcount(
+        event.get("registrations"), ("approved", "pending")
+    )
+    waitlisted_headcount = sum_registration_headcount(
+        event.get("registrations"), ("waitlisted",)
+    )
 
     max_cap = int(event.get("max_capacity", 0))
     wait_cap = int(event.get("waitlist_capacity", 0))
@@ -1807,19 +1805,17 @@ def register_event(event_id):
         registration["has_payment_screenshot"] = True
 
     # Determine status
-    if len(active_regs) < max_cap:
+    if active_headcount + total_attendees <= max_cap:
         registration["status"] = "pending"
-    elif len(waitlisted_regs) < wait_cap:
+    elif waitlisted_headcount + total_attendees <= wait_cap:
         registration["status"] = "pending"  # Will become waitlisted upon admin approval
     else:
-        pending_waitlisted = [
-            r
-            for r in event.get("registrations", [])
-            if r["status"] in ("pending", "waitlisted", "approved")
-        ]
-        if len(pending_waitlisted) >= (max_cap + wait_cap):
+        total_committed = sum_registration_headcount(
+            event.get("registrations"), ("pending", "waitlisted", "approved")
+        )
+        if total_committed + total_attendees > (max_cap + wait_cap):
             flash(
-                "Sorry, the event has reached max capacity for both registrations and waitlist.",
+                "Sorry, the event does not have enough capacity left for that group size.",
                 "error",
             )
             return redirect(url_for("dashboard") if member else url_for("event_details", event_id=event_id))
@@ -1845,7 +1841,7 @@ def register_event(event_id):
             {
                 "$push": {"registrations": registration},
                 "$inc": {
-                    "registered_count": 1 if registration["status"] == "approved" else 0
+                    "registered_count": total_attendees if registration["status"] == "approved" else 0
                 },
             },
         )
@@ -1875,18 +1871,36 @@ def register_event(event_id):
     return redirect(url_for("event_details", event_id=event_id))
 
 
+def registration_attendee_count(reg):
+    """Return total attendee headcount (primary + extra guests) for a registration."""
+    if not isinstance(reg, dict):
+        return 1
+    guests = max(0, int(reg.get("guest_count") or 0))
+    total = int(reg.get("total_attendees") or (1 + guests))
+    return max(1, total)
+
+
+def sum_registration_headcount(registrations, statuses):
+    """Sum total attendees across registrations matching the given status(es)."""
+    return sum(
+        registration_attendee_count(r)
+        for r in (registrations or [])
+        if r.get("status") in statuses
+    )
+
+
 def process_waitlist(event_id, db):
     updated_event = db["events"].find_one({"_id": ObjectId(event_id)})
     if not updated_event:
         return
 
-    active_regs = [
-        r for r in updated_event.get("registrations", []) if r["status"] == "approved"
-    ]
+    active_headcount = sum_registration_headcount(
+        updated_event.get("registrations"), ("approved",)
+    )
     max_cap = int(updated_event.get("max_capacity", 0))
     newly_approved = []
 
-    while len(active_regs) < max_cap:
+    while active_headcount < max_cap:
         waitlisted = sorted(
             [
                 r
@@ -1899,6 +1913,9 @@ def process_waitlist(event_id, db):
             break
 
         lucky_user = waitlisted[0]
+        lucky_headcount = registration_attendee_count(lucky_user)
+        if active_headcount + lucky_headcount > max_cap:
+            break
         new_status = (
             "approved"  # Auto-approve from waitlist as admin already verified them
         )
@@ -1915,17 +1932,15 @@ def process_waitlist(event_id, db):
         )
         newly_approved.append({**lucky_user, "status": new_status, "checkin_token": checkin_token})
 
-        # Re-fetch active_regs to recount
+        # Re-fetch active_headcount to recount
         updated_event = db["events"].find_one({"_id": ObjectId(event_id)})
-        active_regs = [
-            r
-            for r in updated_event.get("registrations", [])
-            if r["status"] == "approved"
-        ]
+        active_headcount = sum_registration_headcount(
+            updated_event.get("registrations"), ("approved",)
+        )
 
     final_event = db["events"].find_one({"_id": ObjectId(event_id)})
-    new_active_count = len(
-        [r for r in final_event.get("registrations", []) if r["status"] == "approved"]
+    new_active_count = sum_registration_headcount(
+        final_event.get("registrations"), ("approved",)
     )
     db["events"].update_one(
         {"_id": ObjectId(event_id)}, {"$set": {"registered_count": new_active_count}}
@@ -3791,23 +3806,20 @@ def admin_event_registrations(event_id):
             )
 
             if action == "approve":
-                active_regs = [
-                    r
-                    for r in event.get("registrations", [])
-                    if r["status"] == "approved"
-                ]
+                active_headcount = sum_registration_headcount(
+                    event.get("registrations"), ("approved",)
+                )
                 max_cap = int(event.get("max_capacity", 0))
                 wait_cap = int(event.get("waitlist_capacity", 0))
-                waitlisted_regs = [
-                    r
-                    for r in event.get("registrations", [])
-                    if r["status"] == "waitlisted"
-                ]
+                waitlisted_headcount = sum_registration_headcount(
+                    event.get("registrations"), ("waitlisted",)
+                )
+                reg_headcount = registration_attendee_count(current_reg)
 
-                # Check capacity before approving
-                if len(active_regs) < max_cap:
+                # Check capacity before approving (including +x guests)
+                if active_headcount + reg_headcount <= max_cap:
                     new_status = "approved"
-                elif len(waitlisted_regs) < wait_cap:
+                elif waitlisted_headcount + reg_headcount <= wait_cap:
                     new_status = "waitlisted"
                 else:
                     flash(
@@ -3922,6 +3934,40 @@ def admin_event_registrations(event_id):
                     f"Updated {current_reg.get('name', 'attendee')} to {total_attendees} entries (+{new_guest_count}).",
                     "success",
                 )
+                process_waitlist(event_id, db)
+
+        elif action == "resend_approval":
+            current_reg = next(
+                (r for r in event.get("registrations", []) if r["id"] == reg_id), None
+            )
+            if current_reg and current_reg.get("status") == "approved":
+                checkin_token = ensure_registration_checkin_token(db, event_oid, current_reg)
+                populate_event_display_fields(event)
+                sent = send_event_registration_approved_email(
+                    {**current_reg, "checkin_token": checkin_token},
+                    event,
+                )
+                if sent:
+                    db["events"].update_one(
+                        {"_id": ObjectId(event_id)},
+                        {
+                            "$push": {
+                                "audit_log": {
+                                    "action": f"resend_approval: {current_reg.get('email')}",
+                                    "admin_email": session.get("admin_email"),
+                                    "timestamp": datetime.now(timezone.utc),
+                                }
+                            }
+                        },
+                    )
+                    flash(
+                        f"Approval email & QR pass resent to {current_reg.get('email', 'attendee')}.",
+                        "success",
+                    )
+                else:
+                    flash("Failed to resend approval email. Check mail settings.", "error")
+            else:
+                flash("Only approved registrations can receive an approval QR pass.", "error")
 
         elif action == "check_in":
             current_reg = next(
