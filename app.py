@@ -87,7 +87,11 @@ if WhiteNoise is not None:
         max_age=31536000,
     )
 
-PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "https://www.punjabiinbengaluru.com").rstrip("/")
+PUBLIC_SITE_URL = (
+    os.environ.get("PUBLIC_SITE_URL", "https://www.punjabiinbengaluru.com")
+    .replace("panjabiinbengaluru.com", "punjabiinbengaluru.com")
+    .rstrip("/")
+)
 
 
 def build_public_url(endpoint, **values):
@@ -98,18 +102,7 @@ def build_public_url(endpoint, **values):
 
 @app.context_processor
 def inject_domain():
-    domain = os.environ.get("DOMAIN") or os.environ.get("VERCEL_URL")
-    if domain:
-        # If it doesn't have http schema (like VERCEL_URL), prepend https://
-        if not domain.startswith("http"):
-            domain = "https://" + domain
-        domain = domain.rstrip('/')
-    else:
-        try:
-            domain = request.url_root.rstrip('/')
-        except RuntimeError:
-            domain = ""
-    return dict(app_domain=domain)
+    return dict(app_domain=PUBLIC_SITE_URL)
 
 # ── MongoDB Atlas ────────────────────────────────────────────────────────────
 MONGO_URI = os.environ.get("MONGO_URI", "")
@@ -2595,7 +2588,7 @@ def send_email_message(
     inline_images=None,
     attachments=None,
 ):
-    sender_email = os.environ.get("MAIL_USERNAME", "no-reply@panjabiinbengaluru.com")
+    sender_email = os.environ.get("MAIL_USERNAME", "no-reply@punjabiinbengaluru.com")
     sender_password = os.environ.get("MAIL_PASSWORD", "")
     smtp_server = os.environ.get("MAIL_SERVER", "smtp.gmail.com")
     smtp_port = int(os.environ.get("MAIL_PORT", 587))
