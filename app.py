@@ -2211,6 +2211,7 @@ def admin_communications():
             success_count = 0
             failure_count = 0
 
+            failed_emails = []
             for member in members:
                 try:
                     temp_password = None
@@ -2251,19 +2252,26 @@ def admin_communications():
                         success_count += 1
                     else:
                         failure_count += 1
+                        failed_emails.append(member["email"])
                 except Exception as e:
                     app.logger.error(f"Failed to send welcome mail to {member.get('email')}: {e}")
                     failure_count += 1
+                    if member.get("email"):
+                        failed_emails.append(member["email"])
 
+            target_tags = [t for t in re.split(r"[\s,]+", raw_targets) if t.startswith("@")]
             db["admin_communications_log"].insert_one(
                 {
                     "type": "welcome_retrigger",
                     "admin_email": session.get("admin_email"),
                     "admin_name": session.get("admin_name"),
-                    "target_mode": "all-members"
-                    if raw_targets.strip() == "@all-members"
-                    else "selected-members",
+                    "raw_targets": raw_targets,
+                    "target_tags": target_tags,
+                    "target_mode": target_tags[0].lstrip("@") if len(target_tags) == 1 else ("tags" if target_tags else "selected-members"),
+                    "recipient_count": len(members),
                     "targets": [member["email"] for member in members],
+                    "failed_recipients": failed_emails,
+                    "skipped_targets": missing_targets,
                     "login_mode": login_mode,
                     "whatsapp_mode": whatsapp_mode,
                     "success_count": success_count,
@@ -2305,6 +2313,7 @@ def admin_communications():
             success_count = 0
             failure_count = 0
 
+            failed_emails = []
             for member in members:
                 personalized_body = message_body.replace("{name}", member.get("name", "Member")).replace(
                     "{email}", member.get("email", "")
@@ -2321,16 +2330,21 @@ def admin_communications():
                     success_count += 1
                 else:
                     failure_count += 1
+                    failed_emails.append(member["email"])
 
+            target_tags = [t for t in re.split(r"[\s,]+", raw_targets) if t.startswith("@")]
             db["admin_communications_log"].insert_one(
                 {
                     "type": "member_broadcast",
                     "admin_email": session.get("admin_email"),
                     "admin_name": session.get("admin_name"),
-                    "target_mode": "all-members"
-                    if raw_targets.strip() == "@all-members"
-                    else "selected-members",
+                    "raw_targets": raw_targets,
+                    "target_tags": target_tags,
+                    "target_mode": target_tags[0].lstrip("@") if len(target_tags) == 1 else ("tags" if target_tags else "selected-members"),
+                    "recipient_count": len(members),
                     "targets": [member["email"] for member in members],
+                    "failed_recipients": failed_emails,
+                    "skipped_targets": missing_targets,
                     "subject": subject,
                     "has_attachment": attachment_file is not None,
                     "success_count": success_count,
@@ -2351,9 +2365,19 @@ def admin_communications():
     member_count = db["members"].count_documents(
         {"$or": [{"account_status": {"$exists": False}}, {"account_status": "active"}]}
     )
+    audit_logs = list(
+        db["admin_communications_log"]
+        .find({}, {"targets": 0, "failed_recipients": 0})
+        .sort("created_at", -1)
+        .limit(15)
+    )
+    for log in audit_logs:
+        ts = log.get("created_at")
+        log["created_at_str"] = ts.strftime("%d %b %Y, %I:%M %p") if ts else "—"
     return render_template(
         "admin_communications.html",
         member_count=member_count,
+        audit_logs=audit_logs,
     )
 
 
@@ -3170,6 +3194,8 @@ def resolve_member_targets(db, raw_targets):
         "@silver-members": "silver",
         "@all-bronze-members": "bronze",
         "@bronze-members": "bronze",
+        "@all-platinum-members": "platinum",
+        "@platinum-members": "platinum",
         "@all-diamond-members": "diamond",
         "@diamond-members": "diamond",
     }
@@ -3180,12 +3206,27 @@ def resolve_member_targets(db, raw_targets):
             _add_docs(db["members"].find({}, member_proj).sort("name", 1))
         elif t_low in tier_tokens:
             tier_val = tier_tokens[t_low]
-            _add_docs(
-                db["members"].find(
-                    {"membership_tier": {"$regex": f"^{tier_val}$", "$options": "i"}},
-                    member_proj,
-                ).sort("name", 1)
-            )
+            if tier_val == "bronze":
+                _add_docs(
+                    db["members"].find(
+                        {
+                            "$or": [
+                                {"membership_tier": {"$regex": "^bronze$", "$options": "i"}},
+                                {"membership_tier": {"$exists": False}},
+                                {"membership_tier": None},
+                                {"membership_tier": ""},
+                            ]
+                        },
+                        member_proj,
+                    ).sort("name", 1)
+                )
+            else:
+                _add_docs(
+                    db["members"].find(
+                        {"membership_tier": {"$regex": f"^{tier_val}$", "$options": "i"}},
+                        member_proj,
+                    ).sort("name", 1)
+                )
         elif t_low == "@all-admins":
             _add_docs(db["admins"].find({}, admin_proj).sort("name", 1))
         elif t_low == "@all-super-admins":
