@@ -26,15 +26,15 @@
                 <span class="kpi-lbl">Total Approved</span>
             </div>
             <div class="kpi-box">
-                <span class="kpi-val">{{ registrations|selectattr('status', 'equalto', 'pending')|list|length }}</span>
+                <span class="kpi-val">{{ pending_headcount }}</span>
                 <span class="kpi-lbl">Pending Verification</span>
             </div>
             <div class="kpi-box">
-                <span class="kpi-val">{{ registrations|selectattr('status', 'equalto', 'waitlisted')|list|length }} / {{ event.waitlist_capacity }}</span>
+                <span class="kpi-val">{{ waitlisted_headcount }} / {{ event.waitlist_capacity }}</span>
                 <span class="kpi-lbl">Waitlisted</span>
             </div>
             <div class="kpi-box">
-                <span class="kpi-val" id="checkedInKpi">{{ registrations|selectattr('checked_in', 'equalto', True)|list|length }}</span>
+                <span class="kpi-val" id="checkedInKpi">{{ checked_in_headcount }}</span>
                 <span class="kpi-lbl">Checked In</span>
             </div>
         </div>

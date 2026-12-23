@@ -1431,11 +1431,11 @@ def dashboard():
         ]
         event["user_registration"] = user_regs[-1] if user_regs else None
 
-        # Calculate spots left
-        spots_left = int(event.get("max_capacity", 0)) - event.get(
-            "registered_count", 0
+        # Calculate spots left (including approved + pending +x guests)
+        committed_headcount = sum_registration_headcount(
+            event.get("registrations"), ("approved", "pending")
         )
-        event["spots_left"] = spots_left
+        event["spots_left"] = max(0, int(event.get("max_capacity", 0)) - committed_headcount)
 
         populate_event_display_fields(event)
 
@@ -1525,7 +1525,10 @@ def event_details(event_id):
     if user_reg and user_reg.get("status") == "approved":
         ensure_registration_checkin_token(db, event_oid, user_reg)
 
-    spots_left = int(event.get("max_capacity", 0)) - event.get("registered_count", 0)
+    committed_headcount = sum_registration_headcount(
+        event.get("registrations"), ("approved", "pending")
+    )
+    spots_left = max(0, int(event.get("max_capacity", 0)) - committed_headcount)
 
     return render_template(
         "event_details.html",
@@ -4004,6 +4007,7 @@ def admin_event_registrations(event_id):
                     },
                 )
                 flash("Member registration flow reset successfully.", "success")
+                process_waitlist(event_id, db)
 
         return redirect(url_for("admin_event_registrations", event_id=event_id))
 
@@ -4016,13 +4020,30 @@ def admin_event_registrations(event_id):
             else datetime.min
         ),
     )
+    approved_headcount = sum_registration_headcount(registrations, ("approved",))
+    pending_headcount = sum_registration_headcount(registrations, ("pending",))
+    waitlisted_headcount = sum_registration_headcount(registrations, ("waitlisted",))
+    checked_in_headcount = sum(
+        registration_attendee_count(r) for r in registrations if r.get("checked_in")
+    )
+    if event.get("registered_count") != approved_headcount:
+        db["events"].update_one(
+            {"_id": event_oid}, {"$set": {"registered_count": approved_headcount}}
+        )
+        event["registered_count"] = approved_headcount
+
     screenshot_ids = get_event_screenshot_reg_ids(db, event_oid)
     for reg in registrations:
         reg["has_screenshot"] = bool(
             reg.get("has_payment_screenshot") or reg.get("id") in screenshot_ids
         )
     return render_template(
-        "admin_event_registrations.html", event=event, registrations=registrations
+        "admin_event_registrations.html",
+        event=event,
+        registrations=registrations,
+        pending_headcount=pending_headcount,
+        waitlisted_headcount=waitlisted_headcount,
+        checked_in_headcount=checked_in_headcount,
     )
 
 
