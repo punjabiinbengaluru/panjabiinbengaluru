@@ -195,7 +195,7 @@
             </svg>
             <span class="mob-dock__lbl">Login</span>
         </a>
-        <a href="{{ url_for('join') }}" class="mob-dock__item" {% if ep == 'join' %}aria-current="page"{% endif %}>
+        <a href="{{ url_for('join') }}" class="mob-dock__item mob-dock__item--cta" {% if ep == 'join' %}aria-current="page"{% endif %}>
             <svg class="mob-dock__ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3 14.5 9.5 21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z" />
             </svg>
@@ -204,6 +204,27 @@
         {% endif %}
     </div>
 </nav>
+
+<aside class="pib-install" id="pibInstallPrompt" role="dialog" aria-labelledby="pibInstallTitle" aria-describedby="pibInstallDesc" hidden>
+    <div class="pib-install__card">
+        <button type="button" class="pib-install__close" id="pibInstallClose" aria-label="Dismiss install prompt">&times;</button>
+        <div class="pib-install__head">
+            <img src="{{ url_for('static', filename='assets/icon-192.png') }}" alt="" width="44" height="44" class="pib-install__icon" />
+            <div>
+                <p class="pib-install__eyebrow">Punjabi in Bengaluru</p>
+                <h2 class="pib-install__title" id="pibInstallTitle">Install the PIB App</h2>
+                <p class="pib-install__desc" id="pibInstallDesc">Quick access to events, tickets &amp; community right from your home screen.</p>
+            </div>
+        </div>
+        <div class="pib-install__steps" id="pibInstallSteps" hidden>
+            <p id="pibInstallStepsText">Tap <strong>Share</strong> <span aria-hidden="true">⎙</span> in your browser bar, then choose <strong>Add to Home Screen</strong>.</p>
+        </div>
+        <div class="pib-install__actions">
+            <button type="button" class="btn btn--gold pib-install__btn" id="pibInstallBtn">Install App</button>
+            <button type="button" class="pib-install__later" id="pibInstallLater">Not now</button>
+        </div>
+    </div>
+</aside>
 {% endif %}
 
 <script src="{{ url_for('static', filename='js/pib.js') }}" defer></script>

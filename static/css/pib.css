@@ -903,6 +903,36 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   .pib-preloader__logo { animation: none; }
 }
 
+/* ---------- Smooth Cross-Document Page Transitions & Liquid Motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root) {
+    animation: pibFadeOut 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  ::view-transition-new(root) {
+    animation: pibFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  ::view-transition-group(mob-dock),
+  ::view-transition-group(site-hdr),
+  ::view-transition-group(mob-dock-cta),
+  ::view-transition-group(mob-dock-active) {
+    animation-duration: 0.38s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes pibFadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes pibFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hdr { view-transition-name: site-hdr; }
+
 /* ---------- Mobile Floating Dock (Installed PWA / Homescreen App Only) ---------- */
 .mob-dock {
   display: none;
@@ -911,9 +941,10 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   inset-block-end: 0;
   z-index: 950;
   justify-content: center;
-  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
   padding-block: 8px calc(12px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
+  view-transition-name: mob-dock;
 }
 .mob-dock__pill {
   pointer-events: auto;
@@ -921,12 +952,12 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  inline-size: min(360px, 100%);
-  padding: 6px;
+  inline-size: min(390px, 100%);
+  padding: 5px;
   border-radius: 999px;
   background: rgba(243, 237, 226, 0.96);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border: 1px solid rgba(200, 173, 127, 0.72);
   box-shadow: 0 14px 36px rgba(13, 17, 32, 0.28), 0 2px 8px rgba(13, 17, 32, 0.14);
 }
@@ -935,19 +966,28 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   min-block-size: 44px;
   min-inline-size: 44px;
-  padding-inline: 12px;
+  padding-inline: 11px;
   border-radius: 999px;
   color: rgba(21, 27, 47, 0.74);
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.2s, color 0.2s, padding-inline 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-inline 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mob-dock__item:active {
+  transform: scale(0.94);
 }
 .mob-dock__item:hover {
   color: var(--wine);
@@ -968,18 +1008,48 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.mob-dock__item[aria-current="page"] {
+.mob-dock__item[aria-current="page"]:not(.mob-dock__item--cta) {
   background: var(--wine);
   color: var(--ivory);
-  padding-inline: 18px;
+  padding-inline: 16px;
   box-shadow: 0 4px 14px rgba(94, 27, 43, 0.30);
+  view-transition-name: mob-dock-active;
 }
-.mob-dock__item[aria-current="page"] .mob-dock__lbl {
+.mob-dock__item[aria-current="page"] .mob-dock__lbl,
+.mob-dock__item--cta .mob-dock__lbl {
   position: static;
   inline-size: auto;
   block-size: auto;
   overflow: visible;
   clip-path: none;
+}
+.mob-dock__item--cta {
+  background: var(--midnight);
+  color: var(--ivory);
+  padding-inline: 16px;
+  box-shadow: 0 4px 14px rgba(13, 17, 32, 0.28);
+  view-transition-name: mob-dock-cta;
+}
+.mob-dock__item--cta:hover {
+  background: var(--ink);
+  color: var(--champagne);
+}
+.mob-dock__item--cta[aria-current="page"] {
+  background: var(--ink);
+  color: var(--ivory);
+  box-shadow: 0 0 0 2px var(--champagne), 0 6px 16px rgba(13, 17, 32, 0.34);
+}
+@media (max-width: 360px) {
+  .mob-dock__item {
+    min-inline-size: 38px;
+    padding-inline: 8px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+  .mob-dock__item[aria-current="page"]:not(.mob-dock__item--cta),
+  .mob-dock__item--cta {
+    padding-inline: 12px;
+  }
 }
 
 @media (display-mode: standalone) and (max-width: 1024px) {
@@ -1001,11 +1071,136 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
     background: Canvas;
     border: 1px solid CanvasText;
   }
-  .mob-dock__item[aria-current="page"] {
+  .mob-dock__item[aria-current="page"],
+  .mob-dock__item--cta {
     background: Highlight;
     color: HighlightText;
     border: 1px solid HighlightText;
   }
+}
+
+/* ---------- PWA Install Popup (Mobile/Tablet Browsers Only) ---------- */
+.pib-install {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 960;
+  display: flex;
+  justify-content: center;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pib-install[hidden] {
+  display: none;
+}
+.pib-install.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.pib-install__card {
+  pointer-events: auto;
+  position: relative;
+  inline-size: min(400px, 100%);
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  background: rgba(21, 27, 47, 0.97);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--ivory);
+  border: 1px solid rgba(200, 173, 127, 0.52);
+  box-shadow: 0 20px 48px rgba(13, 17, 32, 0.45);
+}
+.pib-install__close {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--on-dark-2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pib-install__close:hover {
+  color: var(--ivory);
+  background: rgba(243, 237, 226, 0.1);
+}
+.pib-install__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline-end: 24px;
+}
+.pib-install__icon {
+  flex: none;
+  border-radius: 12px;
+  border: 1px solid rgba(200, 173, 127, 0.4);
+}
+.pib-install__eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--champagne);
+  margin-block-end: 2px;
+}
+.pib-install__title {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--ivory);
+}
+.pib-install__desc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--on-dark-2);
+  margin-block-start: 4px;
+}
+.pib-install__steps {
+  margin-block-start: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(243, 237, 226, 0.08);
+  border: 1px solid rgba(200, 173, 127, 0.28);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ivory);
+}
+.pib-install__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-start: 14px;
+}
+.pib-install__btn {
+  flex: 1 1 auto;
+  min-block-size: 44px;
+  justify-content: center;
+}
+.pib-install__later {
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--on-dark-2);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pib-install__later:hover {
+  color: var(--ivory);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pib-install { transition: none; }
 }
 
 /* ---------- Preloader ---------- */

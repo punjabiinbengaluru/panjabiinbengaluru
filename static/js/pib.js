@@ -147,4 +147,103 @@
       } catch (err) {}
     });
   }
+
+  /* ---------- PWA Service Worker & Install Prompt ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    });
+  }
+
+  var installEl = document.getElementById('pibInstallPrompt');
+  if (installEl) {
+    var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(ua);
+    var isMobileOrTablet = isIOS || isAndroid || window.matchMedia('(pointer: coarse)').matches;
+    var dismissKey = 'pib_install_dismissed_at';
+    var cooldownMs = 7 * 24 * 60 * 60 * 1000;
+    var deferredPrompt = null;
+
+    var installBtn = document.getElementById('pibInstallBtn');
+    var closeBtn = document.getElementById('pibInstallClose');
+    var laterBtn = document.getElementById('pibInstallLater');
+    var stepsBox = document.getElementById('pibInstallSteps');
+    var stepsText = document.getElementById('pibInstallStepsText');
+
+    function wasRecentlyDismissed() {
+      try {
+        var ts = parseInt(localStorage.getItem(dismissKey) || '0', 10);
+        return ts && (Date.now() - ts) < cooldownMs;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function showInstallPopup() {
+      if (isStandalone || !isMobileOrTablet || wasRecentlyDismissed()) return;
+      installEl.hidden = false;
+      requestAnimationFrame(function () {
+        installEl.classList.add('is-visible');
+      });
+    }
+
+    function dismissInstallPopup() {
+      installEl.classList.remove('is-visible');
+      try {
+        localStorage.setItem(dismissKey, String(Date.now()));
+      } catch (err) {}
+      setTimeout(function () {
+        installEl.hidden = true;
+      }, 340);
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      showInstallPopup();
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      installEl.classList.remove('is-visible');
+      installEl.hidden = true;
+    });
+
+    if (!isStandalone && isMobileOrTablet && !wasRecentlyDismissed()) {
+      setTimeout(function () {
+        if (!deferredPrompt && (isIOS || isAndroid)) {
+          showInstallPopup();
+        }
+      }, 1600);
+    }
+
+    if (installBtn) {
+      installBtn.addEventListener('click', function () {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function (choice) {
+            deferredPrompt = null;
+            if (choice && choice.outcome === 'accepted') {
+              installEl.classList.remove('is-visible');
+              installEl.hidden = true;
+            }
+          }).catch(function () {});
+        } else if (stepsBox && stepsText) {
+          if (isIOS) {
+            stepsText.innerHTML = '1. Tap the <strong>Share</strong> icon in your browser bar.<br>2. Scroll down and tap <strong>Add to Home Screen</strong>.';
+          } else {
+            stepsText.innerHTML = '1. Tap your browser menu (<strong>&#8942;</strong>).<br>2. Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.';
+          }
+          stepsBox.hidden = false;
+          installBtn.textContent = 'Got it';
+          installBtn.addEventListener('click', dismissInstallPopup, { once: true });
+        }
+      });
+    }
+
+    if (closeBtn) closeBtn.addEventListener('click', dismissInstallPopup);
+    if (laterBtn) laterBtn.addEventListener('click', dismissInstallPopup);
+  }
 })();
