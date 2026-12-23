@@ -9,9 +9,16 @@
     <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='assets/icon-192.png') }}" />
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='assets/apple-touch-icon.png') }}" />
     <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='assets/apple-touch-icon.png') }}" />
+    {% set ep = request.endpoint or '' %}
+    {% set is_admin_route = ep.startswith('admin_') or ep == 'manage_admins' %}
+    {% if is_admin_route %}
+    <link rel="manifest" href="{{ url_for('admin_manifest') }}" />
+    <meta name="apple-mobile-web-app-title" content="PIB Admin" />
+    {% else %}
     <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="PIB" />
+    {% endif %}
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#151B2F" />
 
@@ -152,8 +159,50 @@
     </div>
 </footer>
 
-{% set ep = request.endpoint or '' %}
-{% if not ep.startswith('admin_') and ep != 'manage_admins' %}
+{% if is_admin_route and session.get('admin_email') %}
+{% set a_roles = session.get('admin_roles') or {} %}
+<nav class="mob-dock mob-dock--admin" aria-label="Admin navigation">
+    <div class="mob-dock__pill">
+        <a href="{{ url_for('admin_dashboard') }}" class="mob-dock__item" {% if ep == 'admin_dashboard' %}aria-current="page"{% endif %}>
+            <svg class="mob-dock__ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="8" height="8" rx="1.5" />
+                <rect x="13" y="3" width="8" height="5" rx="1.5" />
+                <rect x="13" y="10" width="8" height="11" rx="1.5" />
+                <rect x="3" y="13" width="8" height="8" rx="1.5" />
+            </svg>
+            <span class="mob-dock__lbl">Hub</span>
+        </a>
+        {% if a_roles.get('all_access') or a_roles.get('membership_approver_rights') %}
+        <a href="{{ url_for('admin_memberships') }}" class="mob-dock__item" {% if ep == 'admin_memberships' %}aria-current="page"{% endif %}>
+            <svg class="mob-dock__ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="m16 11 2 2 4-4" />
+            </svg>
+            <span class="mob-dock__lbl">Applications</span>
+        </a>
+        {% endif %}
+        {% if a_roles.get('all_access') or a_roles.get('broadcasting_rights') %}
+        <a href="{{ url_for('admin_events') }}" class="mob-dock__item" {% if ep in ('admin_events', 'admin_event_edit', 'admin_event_registrations', 'admin_event_audit', 'admin_scan_checkin') %}aria-current="page"{% endif %}>
+            <svg class="mob-dock__ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M16 3v4M8 3v4M3 10h18" />
+            </svg>
+            <span class="mob-dock__lbl">Events</span>
+        </a>
+        {% endif %}
+        {% if a_roles.get('all_access') %}
+        <a href="{{ url_for('admin_communications') }}" class="mob-dock__item" {% if ep == 'admin_communications' %}aria-current="page"{% endif %}>
+            <svg class="mob-dock__ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                <polyline points="22,6 12,13 2,6" />
+            </svg>
+            <span class="mob-dock__lbl">Comms</span>
+        </a>
+        {% endif %}
+    </div>
+</nav>
+{% elif not is_admin_route %}
 <nav class="mob-dock" aria-label="Quick navigation">
     <div class="mob-dock__pill">
         <a href="{{ url_for('home') }}" class="mob-dock__item" {% if ep == 'home' %}aria-current="page"{% endif %}>
@@ -205,15 +254,18 @@
     </div>
 </nav>
 
+{% endif %}
+
+{% if (not is_admin_route) or session.get('admin_email') %}
 <aside class="pib-install" id="pibInstallPrompt" role="dialog" aria-labelledby="pibInstallTitle" aria-describedby="pibInstallDesc" hidden>
     <div class="pib-install__card">
         <button type="button" class="pib-install__close" id="pibInstallClose" aria-label="Dismiss install prompt">&times;</button>
         <div class="pib-install__head">
             <img src="{{ url_for('static', filename='assets/icon-192.png') }}" alt="" width="44" height="44" class="pib-install__icon" />
             <div>
-                <p class="pib-install__eyebrow">Punjabi in Bengaluru</p>
-                <h2 class="pib-install__title" id="pibInstallTitle">Install the PIB App</h2>
-                <p class="pib-install__desc" id="pibInstallDesc">Quick access to events, tickets &amp; community right from your home screen.</p>
+                <p class="pib-install__eyebrow">{% if is_admin_route %}PIB Admin Portal{% else %}Punjabi in Bengaluru{% endif %}</p>
+                <h2 class="pib-install__title" id="pibInstallTitle">{% if is_admin_route %}Install PIB Admin App{% else %}Install the PIB App{% endif %}</h2>
+                <p class="pib-install__desc" id="pibInstallDesc">{% if is_admin_route %}Quick access to approvals, event check-in &amp; member outreach from your home screen.{% else %}Quick access to events, tickets &amp; community right from your home screen.{% endif %}</p>
             </div>
         </div>
         <div class="pib-install__steps" id="pibInstallSteps" hidden>
@@ -225,7 +277,9 @@
         </div>
     </div>
 </aside>
+{% endif %}
 
+{% if not is_admin_route %}
 <aside class="pib-install pib-install--notify" id="pibNotifyPrompt" role="dialog" aria-labelledby="pibNotifyTitle" aria-describedby="pibNotifyDesc" hidden>
     <div class="pib-install__card">
         <button type="button" class="pib-install__close" id="pibNotifyClose" aria-label="Dismiss notification prompt">&times;</button>

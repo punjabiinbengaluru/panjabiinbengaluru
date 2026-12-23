@@ -87,6 +87,12 @@
                         </div>
                     </div>
 
+                    <div class="field">
+                        <label for="e_max_guests">Max Extra Guests per Registration (+1, +2, +x)</label>
+                        <input id="e_max_guests" type="number" name="max_guests_per_reg" class="inp" min="0" max="20" value="0" />
+                        <p class="hint">0 = solo registration only. Set to 1 for +1, 2 for +2, etc.</p>
+                    </div>
+
                     <hr class="rule rule--subtle" />
                     <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Payment Settings</p>
 
@@ -99,9 +105,16 @@
                     </div>
 
                     <div id="paymentFields" class="stack" style="display: none; gap: 16px;">
-                        <div class="field">
-                            <label for="e_fees">Fees Details</label>
-                            <input id="e_fees" type="text" name="fees_details" class="inp" placeholder="e.g. ₹500 per person" />
+                        <div class="fgrid">
+                            <div class="field">
+                                <label for="e_fee_num">Fee per Person (₹)</label>
+                                <input id="e_fee_num" type="number" name="fee_per_person" class="inp" min="0" step="1" placeholder="e.g. 500" />
+                                <p class="hint">Used to auto-calculate total payable when guests (+1/+2) are added.</p>
+                            </div>
+                            <div class="field">
+                                <label for="e_fees">Fees Details (Display Text)</label>
+                                <input id="e_fees" type="text" name="fees_details" class="inp" placeholder="e.g. ₹500 per person" />
+                            </div>
                         </div>
                         <div class="field">
                             <label for="e_pay_det">Payment Method / Instructions</label>

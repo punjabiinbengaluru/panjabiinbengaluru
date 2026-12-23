@@ -22,6 +22,12 @@
                 <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Attendee Verified</p>
                 <h2 class="h3">{{ reg.name }}</h2>
                 <p class="body sub">{{ reg.email }} &middot; {{ reg.phone }}</p>
+                <p class="small"><strong>Members:</strong> {{ reg.total_attendees|default(1 + (reg.guest_count|default(0)|int)) }}{% if reg.guest_count|default(0)|int > 0 %} (1 + {{ reg.guest_count }} guest{{ 's' if reg.guest_count|int > 1 else '' }}){% endif %}</p>
+                {% if event.is_paid == 'yes' or event.is_paid == True %}
+                    <p class="small"><strong>Payment:</strong> {% if reg.amount_payable %}₹{{ reg.amount_payable }}{% else %}{{ event.fees_details or 'Paid Event' }}{% endif %} &middot; {{ 'Screenshot uploaded' if reg.has_payment_screenshot else 'No screenshot' }}</p>
+                {% else %}
+                    <p class="small"><strong>Payment:</strong> Free Event</p>
+                {% endif %}
 
                 <div class="badge-row">
                     <span class="st-badge st-badge--ok">Status: {{ reg.status|title }}</span>
