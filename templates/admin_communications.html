@@ -1,22 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Member Communications — Admin Portal{% endblock %}
 
-{% block extra_js %}
-<script>
-function addCommTarget(fieldId, token) {
-    var el = document.getElementById(fieldId);
-    if (!el) return;
-    var val = el.value.trim();
-    var parts = val ? val.split(/[\s,]+/).filter(Boolean) : [];
-    if (parts.indexOf(token) === -1) {
-        parts.push(token);
-        el.value = parts.join(', ');
-    }
-    el.focus();
-}
-</script>
-{% endblock %}
-
 {% block content %}
 <section class="dark phero phero--compact">
     <div class="wrap">
@@ -34,7 +18,7 @@ function addCommTarget(fieldId, token) {
 <section class="light sec sec--tight">
     <div class="wrap stack" style="gap: 28px;">
         <div class="notice-box" style="border-color: var(--champagne);">
-            <p class="body">Target groups: <strong>@all-members</strong>, <strong>@all-gold-members</strong>, <strong>@all-silver-members</strong>, <strong>@all-bronze-members</strong>, <strong>@all-diamond-members</strong>, <strong>@all-admins</strong>, <strong>@all-super-admins</strong>, or paste specific member/admin emails separated by commas or new lines. Broadcast messages support <strong>{name}</strong> and <strong>{email}</strong> placeholders.</p>
+            <p class="body">Target groups: <strong>@all-members</strong>, <strong>@all-gold-members</strong>, <strong>@all-silver-members</strong>, <strong>@all-bronze-members</strong>, <strong>@all-platinum-members</strong>, <strong>@all-admins</strong>, <strong>@all-super-admins</strong>, or paste specific member/admin emails separated by commas or new lines. Broadcast messages support <strong>{name}</strong> and <strong>{email}</strong> placeholders.</p>
             <p class="mono" style="margin-top: 8px; color: var(--wine);">Active Member Count: {{ member_count }}</p>
         </div>
 
@@ -56,7 +40,7 @@ function addCommTarget(fieldId, token) {
                             <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-gold-members')">@all-gold-members</button>
                             <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-silver-members')">@all-silver-members</button>
                             <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-bronze-members')">@all-bronze-members</button>
-                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-diamond-members')">@all-diamond-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-platinum-members')">@all-platinum-members</button>
                         </div>
                         <span class="hint">Tap a group tag or enter specific member emails.</span>
                     </div>
@@ -102,7 +86,7 @@ function addCommTarget(fieldId, token) {
                             <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-gold-members')">@all-gold-members</button>
                             <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-silver-members')">@all-silver-members</button>
                             <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-bronze-members')">@all-bronze-members</button>
-                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-diamond-members')">@all-diamond-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-platinum-members')">@all-platinum-members</button>
                             <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-admins')">@all-admins</button>
                             <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-super-admins')">@all-super-admins</button>
                         </div>
@@ -132,6 +116,39 @@ function addCommTarget(fieldId, token) {
                 </form>
             </div>
         </div>
+
+        {% if audit_logs %}
+        <div class="panel stack" style="gap: 14px;">
+            <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Audit Trail</p>
+            <h2 class="h3">Recent Communications Log</h2>
+            <div class="tbl-wrap tbl-wrap--cards tbl-wrap--scroll">
+                <table class="tbl tbl--cards">
+                    <thead>
+                        <tr>
+                            <th>When</th>
+                            <th>Type</th>
+                            <th>Admin</th>
+                            <th>Audience / Tags</th>
+                            <th>Subject / Mode</th>
+                            <th>Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in audit_logs %}
+                        <tr>
+                            <td class="mono" data-label="When">{{ log.created_at_str }}</td>
+                            <td data-label="Type">{{ 'Welcome Mail' if log.type == 'welcome_retrigger' else 'Broadcast' }}</td>
+                            <td data-label="Admin">{{ log.admin_name or log.admin_email or '—' }}</td>
+                            <td class="small" data-label="Audience">{{ log.raw_targets or (log.target_tags|join(', ') if log.target_tags else log.target_mode) }}</td>
+                            <td class="small" data-label="Subject">{{ log.subject or ('Login: ' ~ log.login_mode ~ ', WA: ' ~ log.whatsapp_mode) }}</td>
+                            <td class="mono" data-label="Result">Sent: {{ log.success_count }} / Failed: {{ log.failure_count }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </section>
 {% endblock %}

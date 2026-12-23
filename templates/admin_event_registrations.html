@@ -112,6 +112,16 @@
                             {% if reg.checkin_token %}
                                 <div class="mono" style="margin-top: 4px; color: var(--wine);">Pass: {{ reg.checkin_token[:8].upper() }}</div>
                             {% endif %}
+                            {% set r_guests = reg.guest_count|default(0)|int %}
+                            {% set r_total = reg.total_attendees|default(1 + r_guests)|int %}
+                            <div class="small" style="margin-top: 6px; font-weight: 600; color: var(--midnight);">
+                                Entries: {{ r_total }}{% if r_guests > 0 %} (+{{ r_guests }}){% else %} (Solo){% endif %}
+                                {% if reg.amount_payable %}
+                                    &middot; Paid: ₹{{ reg.amount_payable|int if reg.amount_payable == reg.amount_payable|int else reg.amount_payable }}
+                                {% elif event.is_paid == 'yes' or event.is_paid == True %}
+                                    &middot; {{ event.fees_details or 'Paid' }}
+                                {% endif %}
+                            </div>
                         </td>
                         <td data-label="Registered" class="mono" style="color: var(--text-2);">{{ reg.timestamp.strftime('%Y-%m-%d %H:%M') if reg.timestamp else 'N/A' }}</td>
                         <td data-label="Status" data-reg-status-cell>
@@ -159,6 +169,10 @@
                                 </form>
                                 {% endif %}
 
+                                {% if session.get('admin_roles', {}).get('all_access') %}
+                                <button type="button" class="btn btn--line-dark btn--sm" onclick="openGuestModal('{{ reg.id }}', '{{ reg.name|e }}', {{ reg.guest_count|default(0)|int }}, '{{ reg.amount_payable|default('') }}')">Edit +x</button>
+                                {% endif %}
+
                                 {% if reg.status in ['pending', 'approved', 'waitlisted'] %}
                                 <button type="button" class="btn btn--danger btn--sm" onclick="openRejectModal('{{ reg.id }}')">Reject</button>
                                 {% endif %}
@@ -179,6 +193,34 @@
         </div>
     </div>
 </section>
+
+<!-- Edit +x Guests Modal (Super Admin Only) -->
+<div id="guestEditModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guestEditTitle">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3 id="guestEditTitle" class="h3">Update +x Guests &amp; Amount</h3>
+            <button type="button" class="flash-close" style="color: var(--ink);" onclick="closeGuestModal()" aria-label="Close modal">&times;</button>
+        </div>
+        <p class="small sub" id="guestEditAttendee" style="margin-bottom: 14px;"></p>
+        <form method="POST" id="guestEditForm" class="stack" style="gap: 16px;">
+            <input type="hidden" name="action" value="update_guests" />
+            <input type="hidden" name="reg_id" id="guestEditRegId" />
+            <div class="field">
+                <label for="guestEditCount">Extra Guests (+x) <span class="req">*</span></label>
+                <input id="guestEditCount" type="number" name="guest_count" min="0" max="20" required class="inp" />
+                <span class="hint">0 = 1 entry total, 1 = +1 (2 entries), 2 = +2 (3 entries), etc.</span>
+            </div>
+            <div class="field">
+                <label for="guestEditAmount">Total Amount Paid (₹)</label>
+                <input id="guestEditAmount" type="number" name="amount_payable" min="0" step="1" class="inp" placeholder="Leave blank to auto-calculate if fee/person is set" />
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn--line-dark btn--sm" onclick="closeGuestModal()">Cancel</button>
+                <button type="submit" class="btn btn--midnight btn--sm">Save Entry Count</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <!-- Reject Modal -->
 <div id="rejectModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rejectTitle">
@@ -294,6 +336,16 @@ function openResetModal(regId) {
 }
 function closeResetModal() {
     document.getElementById('resetModal').classList.remove('open');
+}
+function openGuestModal(regId, name, guestCount, amountPayable) {
+    document.getElementById('guestEditRegId').value = regId;
+    document.getElementById('guestEditAttendee').textContent = 'Attendee: ' + name;
+    document.getElementById('guestEditCount').value = guestCount || 0;
+    document.getElementById('guestEditAmount').value = amountPayable || '';
+    document.getElementById('guestEditModal').classList.add('open');
+}
+function closeGuestModal() {
+    document.getElementById('guestEditModal').classList.remove('open');
 }
 
 var scanUrl = "{{ url_for('admin_scan_checkin', event_id=event._id) }}";
