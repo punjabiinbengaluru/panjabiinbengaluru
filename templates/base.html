@@ -225,6 +225,24 @@
         </div>
     </div>
 </aside>
+
+<aside class="pib-install pib-install--notify" id="pibNotifyPrompt" role="dialog" aria-labelledby="pibNotifyTitle" aria-describedby="pibNotifyDesc" hidden>
+    <div class="pib-install__card">
+        <button type="button" class="pib-install__close" id="pibNotifyClose" aria-label="Dismiss notification prompt">&times;</button>
+        <div class="pib-install__head">
+            <img src="{{ url_for('static', filename='assets/icon-192.png') }}" alt="" width="44" height="44" class="pib-install__icon" />
+            <div>
+                <p class="pib-install__eyebrow">Event Alerts</p>
+                <h2 class="pib-install__title" id="pibNotifyTitle">Never Miss a New Event</h2>
+                <p class="pib-install__desc" id="pibNotifyDesc">Get instant notifications whenever we host a new community event.</p>
+            </div>
+        </div>
+        <div class="pib-install__actions">
+            <button type="button" class="btn btn--gold pib-install__btn" id="pibNotifyBtn">Enable Notifications</button>
+            <button type="button" class="pib-install__later" id="pibNotifyLater">Not now</button>
+        </div>
+    </div>
+</aside>
 {% endif %}
 
 <script src="{{ url_for('static', filename='js/pib.js') }}" defer></script>

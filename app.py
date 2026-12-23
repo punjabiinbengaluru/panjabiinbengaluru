@@ -832,6 +832,155 @@ def service_worker():
     return _serve_static_asset("", "sw.js", "application/javascript")
 
 
+def _get_vapid_keys(db):
+    """Return (public_key_b64, private_key_pem, claim_email) from env or MongoDB app_settings."""
+    claim_email = os.environ.get("VAPID_CLAIM_EMAIL", "mailto:info@punjabiinbengaluru.com").strip()
+    if not claim_email.startswith("mailto:"):
+        claim_email = f"mailto:{claim_email}"
+
+    env_pub = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
+    env_priv = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
+    if env_pub and env_priv:
+        return env_pub, env_priv.replace("\\n", "\n"), claim_email
+
+    doc = db["app_settings"].find_one({"_id": "vapid_keys"})
+    if doc and doc.get("public_key") and doc.get("private_key"):
+        return doc["public_key"], doc["private_key"], claim_email
+
+    try:
+        import base64
+        from py_vapid import Vapid01
+        from cryptography.hazmat.primitives import serialization
+
+        vapid = Vapid01()
+        vapid.generate_keys()
+        raw_pub = vapid.public_key.public_bytes(
+            serialization.Encoding.X962,
+            serialization.PublicFormat.UncompressedPoint,
+        )
+        pub_b64 = base64.urlsafe_b64encode(raw_pub).rstrip(b"=").decode("ascii")
+        priv_pem = vapid.private_pem().decode("ascii")
+        db["app_settings"].update_one(
+            {"_id": "vapid_keys"},
+            {
+                "$set": {
+                    "public_key": pub_b64,
+                    "private_key": priv_pem,
+                    "updated_at": datetime.now(timezone.utc),
+                }
+            },
+            upsert=True,
+        )
+        return pub_b64, priv_pem, claim_email
+    except Exception as exc:
+        app.logger.error("Failed to initialize VAPID keys: %s", exc)
+        return None, None, claim_email
+
+
+def send_new_event_push_notifications(db, event):
+    """Send Web Push notifications to all subscribed users when an event is approved."""
+    try:
+        from pywebpush import webpush, WebPushException
+    except ImportError:
+        app.logger.warning("pywebpush not installed; skipping push notifications.")
+        return 0
+
+    _, priv_key, claim_email = _get_vapid_keys(db)
+    if not priv_key:
+        return 0
+
+    subs = list(db["push_subscriptions"].find({}))
+    if not subs:
+        return 0
+
+    event_id = str(event["_id"])
+    title = event.get("title", "New Event")
+    date_part = event.get("date_str") or event.get("date") or ""
+    loc_part = event.get("location") or ""
+    body_parts = [p for p in (date_part, loc_part) if p]
+    payload = json.dumps(
+        {
+            "title": f"New Event: {title}",
+            "body": " • ".join(body_parts) if body_parts else "Tap to view details and register.",
+            "url": url_for("event_details", event_id=event_id),
+            "icon": "/static/assets/icon-192.png",
+            "badge": "/static/assets/icon-192.png",
+        }
+    )
+
+    sent = 0
+    for sub in subs:
+        subscription_info = {
+            "endpoint": sub.get("endpoint"),
+            "keys": sub.get("keys", {}),
+        }
+        if not subscription_info["endpoint"]:
+            continue
+        try:
+            webpush(
+                subscription_info=subscription_info,
+                data=payload,
+                vapid_private_key=priv_key,
+                vapid_claims={"sub": claim_email},
+                timeout=4,
+            )
+            sent += 1
+        except WebPushException as exc:
+            status_code = getattr(getattr(exc, "response", None), "status_code", None)
+            if status_code in (404, 410):
+                db["push_subscriptions"].delete_one({"_id": sub["_id"]})
+            else:
+                app.logger.warning("Web push failed for %s: %s", sub.get("endpoint"), exc)
+        except Exception as exc:
+            app.logger.warning("Unexpected web push error: %s", exc)
+    return sent
+
+
+@app.route("/api/push/vapid-public-key")
+def push_vapid_public_key():
+    db = get_db()
+    pub_key, _, _ = _get_vapid_keys(db)
+    if not pub_key:
+        return jsonify({"error": "Web push unavailable"}), 503
+    return jsonify({"publicKey": pub_key})
+
+
+@app.route("/api/push/subscribe", methods=["POST"])
+def push_subscribe():
+    data = request.get_json(silent=True) or {}
+    sub = data.get("subscription") if isinstance(data.get("subscription"), dict) else data
+    endpoint = (sub.get("endpoint") or "").strip() if isinstance(sub, dict) else ""
+    keys = sub.get("keys") if isinstance(sub, dict) and isinstance(sub.get("keys"), dict) else {}
+    if not endpoint or not keys.get("p256dh") or not keys.get("auth"):
+        return jsonify({"error": "Invalid push subscription"}), 400
+
+    db = get_db()
+    db["push_subscriptions"].update_one(
+        {"endpoint": endpoint},
+        {
+            "$set": {
+                "endpoint": endpoint,
+                "keys": {"p256dh": keys["p256dh"], "auth": keys["auth"]},
+                "member_email": session.get("member_email"),
+                "updated_at": datetime.now(timezone.utc),
+            },
+            "$setOnInsert": {"created_at": datetime.now(timezone.utc)},
+        },
+        upsert=True,
+    )
+    return jsonify({"ok": True})
+
+
+@app.route("/api/push/unsubscribe", methods=["POST"])
+def push_unsubscribe():
+    data = request.get_json(silent=True) or {}
+    endpoint = (data.get("endpoint") or "").strip()
+    if endpoint:
+        db = get_db()
+        db["push_subscriptions"].delete_one({"endpoint": endpoint})
+    return jsonify({"ok": True})
+
+
 def get_public_event_lists(db):
     """Fetch and categorize approved public events into upcoming live and latest-first past lists."""
     now = datetime.now()
@@ -3354,6 +3503,7 @@ def approve_event(event_id):
                 },
             },
         )
+        send_new_event_push_notifications(db, event)
         flash("Event approved and is now live!", "success")
     else:
         flash("Cannot approve your own event, or event not found.", "error")
