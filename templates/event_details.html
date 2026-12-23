@@ -101,8 +101,27 @@
                             <p class="small sub">Signed in as <strong>{{ member.name }}</strong> ({{ member.email }}).</p>
                         </div>
 
-                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="reg-form">
+                        <form action="{{ url_for('register_event', event_id=event._id) }}" method="POST" enctype="multipart/form-data" class="reg-form" id="memberRegForm">
                             <input type="hidden" name="is_member" value="yes" />
+                            {% set max_g = event.max_guests_per_reg|default(0)|int %}
+                            {% set unit_fee = event.fee_per_person|default(0)|float %}
+                            {% if max_g > 0 %}
+                                <div class="field">
+                                    <label for="m_guest_count">Extra Guests (Allowed up to +{{ max_g }})</label>
+                                    <select id="m_guest_count" name="guest_count" class="inp" data-guest-select data-unit-fee="{{ unit_fee }}">
+                                        <option value="0" selected>Just me (1 person)</option>
+                                        {% for g in range(1, max_g + 1) %}
+                                            <option value="{{ g }}">+{{ g }} guest{{ 's' if g > 1 else '' }} ({{ g + 1 }} people total)</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            {% endif %}
+                            {% if (event.is_paid == 'yes' or event.is_paid == True) and unit_fee > 0 %}
+                                <div class="notice-box" style="border-color: var(--champagne);" data-payable-box>
+                                    <p class="small" style="margin: 0;"><strong>Total Amount Payable:</strong> <span data-payable-amount>₹{{ unit_fee|int if unit_fee == unit_fee|int else unit_fee }}</span></p>
+                                    <p class="hint" style="margin-top: 4px;">Please pay this exact amount using the details/QR above, then upload your payment screenshot below.</p>
+                                </div>
+                            {% endif %}
                             {% if event.registration_link %}
                                 <label class="check">
                                     <input type="checkbox" name="external_link_consent" required />
@@ -159,6 +178,26 @@
                                 </select>
                             </div>
 
+                            {% set max_g = event.max_guests_per_reg|default(0)|int %}
+                            {% set unit_fee = event.fee_per_person|default(0)|float %}
+                            {% if max_g > 0 %}
+                                <div class="field" id="guestCountField">
+                                    <label for="g_guest_count">Extra Guests (Allowed up to +{{ max_g }})</label>
+                                    <select id="g_guest_count" name="guest_count" class="inp" data-guest-select data-unit-fee="{{ unit_fee }}">
+                                        <option value="0" selected>Just me (1 person)</option>
+                                        {% for g in range(1, max_g + 1) %}
+                                            <option value="{{ g }}">+{{ g }} guest{{ 's' if g > 1 else '' }} ({{ g + 1 }} people total)</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            {% endif %}
+                            {% if (event.is_paid == 'yes' or event.is_paid == True) and unit_fee > 0 %}
+                                <div class="notice-box" id="guestPayableBox" style="border-color: var(--champagne);" data-payable-box>
+                                    <p class="small" style="margin: 0;"><strong>Total Amount Payable:</strong> <span data-payable-amount>₹{{ unit_fee|int if unit_fee == unit_fee|int else unit_fee }}</span></p>
+                                    <p class="hint" style="margin-top: 4px;">Please pay this exact amount using the details/QR above, then upload your payment screenshot below.</p>
+                                </div>
+                            {% endif %}
+
                             <div class="notice-box" id="forgotCredsBox" style="display: none;">
                                 <p class="small" style="margin: 0;">Enter your registered email address or phone number above and submit to receive a one-time temporary password on your email.</p>
                             </div>
@@ -200,6 +239,8 @@
     var emailField = document.getElementById('guestEmailField');
     var phoneField = document.getElementById('guestPhoneField');
     var ssField = document.getElementById('guestScreenshotField');
+    var countField = document.getElementById('guestCountField');
+    var payableBox = document.getElementById('guestPayableBox');
     var consentField = document.getElementById('guestConsentField');
     var forgotBox = document.getElementById('forgotCredsBox');
     var loginBox = document.getElementById('memberLoginBox');
@@ -214,6 +255,8 @@
 
         if (nameField) nameField.style.display = (isForgot || isLogin) ? 'none' : 'flex';
         if (ssField) ssField.style.display = (isForgot || isLogin) ? 'none' : 'flex';
+        if (countField) countField.style.display = (isForgot || isLogin) ? 'none' : 'flex';
+        if (payableBox) payableBox.style.display = (isForgot || isLogin) ? 'none' : 'block';
         if (consentField) consentField.style.display = (isForgot || isLogin) ? 'none' : 'flex';
         if (emailField) emailField.style.display = isLogin ? 'none' : 'flex';
         if (phoneField) phoneField.style.display = isLogin ? 'none' : 'flex';
@@ -247,5 +290,21 @@
     });
     syncGuestMode();
 })();
+
+document.querySelectorAll('[data-guest-select]').forEach(function (sel) {
+    var form = sel.closest('form');
+    if (!form) return;
+    var amountEl = form.querySelector('[data-payable-amount]');
+    var unitFee = parseFloat(sel.getAttribute('data-unit-fee') || '0');
+    function updatePayable() {
+        if (!amountEl || !unitFee) return;
+        var guests = parseInt(sel.value || '0', 10) || 0;
+        var total = (1 + guests) * unitFee;
+        var formatted = Number.isInteger(total) ? total.toLocaleString('en-IN') : total.toFixed(2);
+        amountEl.textContent = '₹' + formatted + ' (' + (1 + guests) + ' × ₹' + (Number.isInteger(unitFee) ? unitFee.toLocaleString('en-IN') : unitFee) + ')';
+    }
+    sel.addEventListener('change', updatePayable);
+    updatePayable();
+});
 </script>
 {% endblock %}

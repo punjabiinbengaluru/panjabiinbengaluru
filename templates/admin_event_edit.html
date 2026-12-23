@@ -54,6 +54,12 @@
                 </div>
             </div>
 
+            <div class="field">
+                <label for="ee_max_guests">Max Extra Guests per Registration (+1, +2, +x)</label>
+                <input id="ee_max_guests" type="number" name="max_guests_per_reg" class="inp" min="0" max="20" value="{{ event.max_guests_per_reg|default(0) }}" />
+                <p class="hint">0 = solo registration only. Set to 1 for +1, 2 for +2, etc.</p>
+            </div>
+
             <div class="fgrid">
                 <div class="field">
                     <label for="ee_paid">Is this a Paid event? <span class="req">*</span></label>
@@ -73,13 +79,17 @@
 
             <div class="fgrid">
                 <div class="field">
-                    <label for="ee_fees">Fees Details (If Paid)</label>
-                    <input id="ee_fees" type="text" name="fees_details" class="inp" value="{{ event.fees_details }}" />
+                    <label for="ee_fee_num">Fee per Person (₹, If Paid)</label>
+                    <input id="ee_fee_num" type="number" name="fee_per_person" class="inp" min="0" step="1" value="{{ event.fee_per_person|default('') }}" placeholder="e.g. 500" />
                 </div>
                 <div class="field">
-                    <label for="ee_pay">Payment Method / Instructions (UPI ID)</label>
-                    <input id="ee_pay" type="text" name="payment_details" class="inp" value="{{ event.payment_details }}" />
+                    <label for="ee_fees">Fees Details (Display Text)</label>
+                    <input id="ee_fees" type="text" name="fees_details" class="inp" value="{{ event.fees_details }}" />
                 </div>
+            </div>
+            <div class="field">
+                <label for="ee_pay">Payment Method / Instructions (UPI ID)</label>
+                <input id="ee_pay" type="text" name="payment_details" class="inp" value="{{ event.payment_details }}" />
             </div>
 
             <div class="field">

@@ -1213,6 +1213,47 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
   }
 }
 
+/* ---------- Floating Check-In QR Button (Live Event Registrations) ---------- */
+.fab-qr {
+  position: fixed;
+  inset-inline-end: max(18px, env(safe-area-inset-right, 0px));
+  inset-block-end: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 940;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 48px;
+  padding: 12px 18px;
+  border: 1px solid rgba(200, 173, 127, 0.65);
+  border-radius: 999px;
+  background: var(--wine);
+  color: var(--ivory);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(13, 17, 32, 0.34);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+.fab-qr:hover {
+  background: var(--midnight);
+  color: var(--champagne);
+  transform: translateY(-2px);
+}
+.fab-qr:active {
+  transform: scale(0.96);
+}
+@media (display-mode: standalone) and (max-width: 1024px) {
+  .fab-qr {
+    inset-block-end: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 1024px) {
+  html.is-pwa .fab-qr {
+    inset-block-end: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* ---------- Preloader ---------- */
 @keyframes pibSpin {
   from { transform: rotate(0deg); }

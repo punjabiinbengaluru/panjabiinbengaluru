@@ -39,7 +39,7 @@
             </div>
         </div>
 
-        <div class="panel stack" style="margin-bottom: 24px; gap: 16px;">
+        <div class="panel stack" id="qrScannerPanel" style="margin-bottom: 24px; gap: 16px;">
             <div class="portal-head" style="border-bottom: 0; padding-bottom: 0; margin-bottom: 0;">
                 <div class="stack" style="gap: 4px;">
                     <p class="eyebrow"><span class="dia" aria-hidden="true"></span> Door Check-In</p>
@@ -301,12 +301,66 @@ var qrStream = null;
 var qrRafId = null;
 var qrBusy = false;
 
-function showScanBanner(message, isOk) {
+function showScanBanner(dataOrMsg, isOk) {
     var banner = document.getElementById('scanStatusBanner');
     if (!banner) return;
-    banner.textContent = message;
     banner.style.display = 'block';
     banner.style.borderColor = isOk ? 'var(--sage)' : 'var(--wine)';
+
+    if (typeof dataOrMsg === 'string') {
+        banner.textContent = dataOrMsg;
+        return;
+    }
+
+    var d = dataOrMsg || {};
+    banner.innerHTML = '';
+    var title = document.createElement('p');
+    title.className = 'body';
+    title.style.fontWeight = '700';
+    title.style.color = isOk ? 'var(--midnight)' : 'var(--wine)';
+    title.textContent = d.message || (isOk ? 'Checked in!' : 'Check-in failed.');
+    banner.appendChild(title);
+
+    if (isOk && (d.name || d.email || d.phone)) {
+        var meta = document.createElement('div');
+        meta.className = 'stack';
+        meta.style.gap = '4px';
+        meta.style.marginTop = '8px';
+
+        function addLine(label, val) {
+            if (!val && val !== 0) return;
+            var p = document.createElement('p');
+            p.className = 'small';
+            var strong = document.createElement('strong');
+            strong.textContent = label + ': ';
+            p.appendChild(strong);
+            p.appendChild(document.createTextNode(String(val)));
+            meta.appendChild(p);
+        }
+
+        addLine('Name', d.name || '—');
+        addLine('Phone', d.phone || '—');
+        addLine('Email', d.email || '—');
+        var total = d.total_members || 1;
+        var guestLabel = d.guest_count > 0 ? total + ' (1 + ' + d.guest_count + ' guest' + (d.guest_count > 1 ? 's' : '') + ')' : '1 (Solo)';
+        addLine('Members', guestLabel);
+        if (d.is_paid) {
+            var payText = d.amount_payable > 0 ? ('₹' + d.amount_payable) : (d.fees_details || 'Paid Event');
+            payText += d.has_payment_screenshot ? ' (Payment screenshot uploaded)' : ' (No screenshot)';
+            addLine('Payment', payText);
+        } else {
+            addLine('Payment', 'Free Event');
+        }
+        banner.appendChild(meta);
+    }
+}
+
+function openFloatingQrScanner() {
+    var panel = document.getElementById('qrScannerPanel');
+    if (panel && panel.scrollIntoView) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    startQrScanner();
 }
 
 function markRowCheckedIn(regId) {
@@ -339,7 +393,7 @@ function sendCheckinToken(rawToken) {
     .then(function (resp) { return resp.json().then(function (data) { return { ok: resp.ok, data: data }; }); })
     .then(function (res) {
         var data = res.data || {};
-        showScanBanner(data.message || (res.ok ? 'Checked in.' : 'Check-in failed.'), res.ok && data.ok);
+        showScanBanner(data, res.ok && data.ok);
         if (res.ok && data.ok && data.reg_id) {
             markRowCheckedIn(data.reg_id);
             if (!data.already_checked_in) {
@@ -455,4 +509,15 @@ function startQrScanner() {
     });
 }
 </script>
+{% if event.status == 'approved' %}
+<button type="button" class="fab-qr" onclick="openFloatingQrScanner()" aria-label="Scan Check-In QR">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1" />
+    </svg>
+    <span>Check-In QR</span>
+</button>
+{% endif %}
 {% endblock %}

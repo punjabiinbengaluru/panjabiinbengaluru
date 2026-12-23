@@ -1,6 +1,22 @@
 {% extends "base.html" %}
 {% block title %}Member Communications — Admin Portal{% endblock %}
 
+{% block extra_js %}
+<script>
+function addCommTarget(fieldId, token) {
+    var el = document.getElementById(fieldId);
+    if (!el) return;
+    var val = el.value.trim();
+    var parts = val ? val.split(/[\s,]+/).filter(Boolean) : [];
+    if (parts.indexOf(token) === -1) {
+        parts.push(token);
+        el.value = parts.join(', ');
+    }
+    el.focus();
+}
+</script>
+{% endblock %}
+
 {% block content %}
 <section class="dark phero phero--compact">
     <div class="wrap">
@@ -18,7 +34,7 @@
 <section class="light sec sec--tight">
     <div class="wrap stack" style="gap: 28px;">
         <div class="notice-box" style="border-color: var(--champagne);">
-            <p class="body">Use <strong>@all-members</strong> to target everyone, or paste member emails separated by commas or new lines. Broadcast messages support <strong>{name}</strong> and <strong>{email}</strong> placeholders.</p>
+            <p class="body">Target groups: <strong>@all-members</strong>, <strong>@all-gold-members</strong>, <strong>@all-silver-members</strong>, <strong>@all-bronze-members</strong>, <strong>@all-diamond-members</strong>, <strong>@all-admins</strong>, <strong>@all-super-admins</strong>, or paste specific member/admin emails separated by commas or new lines. Broadcast messages support <strong>{name}</strong> and <strong>{email}</strong> placeholders.</p>
             <p class="mono" style="margin-top: 8px; color: var(--wine);">Active Member Count: {{ member_count }}</p>
         </div>
 
@@ -34,8 +50,15 @@
 
                     <div class="field">
                         <label for="w_targets">Target Members</label>
-                        <textarea id="w_targets" name="targets" class="inp" placeholder="@all-members or name1@domain.com, name2@domain.com" required></textarea>
-                        <span class="hint">Use @all-members for the full member base.</span>
+                        <textarea id="w_targets" name="targets" class="inp" placeholder="@all-members, @all-gold-members, or name1@domain.com" required></textarea>
+                        <div class="cta-row" style="gap: 6px; flex-wrap: wrap; margin-top: 6px;">
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-members')">@all-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-gold-members')">@all-gold-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-silver-members')">@all-silver-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-bronze-members')">@all-bronze-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('w_targets', '@all-diamond-members')">@all-diamond-members</button>
+                        </div>
+                        <span class="hint">Tap a group tag or enter specific member emails.</span>
                     </div>
 
                     <div class="field">
@@ -72,8 +95,18 @@
                     <input type="hidden" name="action" value="broadcast" />
 
                     <div class="field">
-                        <label for="b_targets">Target Members</label>
-                        <textarea id="b_targets" name="targets" class="inp" placeholder="@all-members or name1@domain.com, name2@domain.com" required></textarea>
+                        <label for="b_targets">Target Recipients</label>
+                        <textarea id="b_targets" name="targets" class="inp" placeholder="@all-members, @all-admins, @all-super-admins, @all-gold-members, or specific emails" required></textarea>
+                        <div class="cta-row" style="gap: 6px; flex-wrap: wrap; margin-top: 6px;">
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-members')">@all-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-gold-members')">@all-gold-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-silver-members')">@all-silver-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-bronze-members')">@all-bronze-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-diamond-members')">@all-diamond-members</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-admins')">@all-admins</button>
+                            <button type="button" class="btn btn--line-dark btn--sm" onclick="addCommTarget('b_targets', '@all-super-admins')">@all-super-admins</button>
+                        </div>
+                        <span class="hint">Combine group tags and specific member or admin emails.</span>
                     </div>
 
                     <div class="field">
@@ -101,4 +134,20 @@
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function addCommTarget(fieldId, token) {
+    var el = document.getElementById(fieldId);
+    if (!el) return;
+    var val = el.value.trim();
+    var parts = val ? val.split(/[\s,]+/).filter(Boolean) : [];
+    if (parts.indexOf(token) === -1) {
+        parts.push(token);
+        el.value = parts.join(', ');
+    }
+    el.focus();
+}
+</script>
 {% endblock %}

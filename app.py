@@ -820,6 +820,11 @@ def site_webmanifest():
     return _serve_static_asset("", "site.webmanifest", "application/manifest+json")
 
 
+@app.route("/admin-portal/manifest.webmanifest")
+def admin_manifest():
+    return _serve_static_asset("", "admin.webmanifest", "application/manifest+json")
+
+
 @app.route("/sw.js")
 def service_worker():
     return _serve_static_asset("", "sw.js", "application/javascript")
@@ -1758,6 +1763,22 @@ def register_event(event_id):
             )
             return redirect(url_for("event_details", event_id=event_id))
 
+    try:
+        max_guests_per_reg = max(0, int(request.form.get("guest_count", 0) or 0))
+    except ValueError:
+        max_guests_per_reg = 0
+
+    max_allowed_guests = max(0, int(event.get("max_guests_per_reg", 0) or 0))
+    if max_guests_per_reg > max_allowed_guests:
+        max_guests_per_reg = max_allowed_guests
+    total_attendees = 1 + max_guests_per_reg
+
+    try:
+        fee_per_person = float(event.get("fee_per_person") or 0)
+    except (TypeError, ValueError):
+        fee_per_person = 0.0
+    amount_payable = round(fee_per_person * total_attendees, 2) if (is_paid and fee_per_person > 0) else 0
+
     registration = {
         "id": reg_id,
         "email": registration_email,
@@ -1765,6 +1786,9 @@ def register_event(event_id):
         "phone": registration_phone,
         "is_member": bool(matched_member),
         "member_email": matched_member["email"] if matched_member else None,
+        "guest_count": max_guests_per_reg,
+        "total_attendees": total_attendees,
+        "amount_payable": amount_payable,
         "timestamp": datetime.now(),
         "status": "pending",
     }
@@ -3121,10 +3145,8 @@ def resolve_member_targets(db, raw_targets):
     if not normalized:
         return [], []
 
-    projection = {"_id": 1, "name": 1, "email": 1, "is_wa_member": 1}
-
-    if normalized == "@all-members":
-        return list(db["members"].find({}, projection).sort("name", 1)), []
+    member_proj = {"_id": 1, "name": 1, "email": 1, "is_wa_member": 1, "membership_tier": 1}
+    admin_proj = {"_id": 1, "name": 1, "email": 1, "roles": 1}
 
     tokens = [
         token.strip()
@@ -3132,13 +3154,59 @@ def resolve_member_targets(db, raw_targets):
         if token.strip()
     ]
 
-    if "@all-members" in tokens:
-        return list(db["members"].find({}, projection).sort("name", 1)), []
+    recipients_by_email = {}
+    email_tokens = []
 
-    members = list(db["members"].find({"email": {"$in": tokens}}, projection))
-    found_emails = {member["email"] for member in members}
-    missing = [email for email in tokens if email not in found_emails]
-    return members, missing
+    def _add_docs(docs):
+        for doc in docs:
+            em = (doc.get("email") or "").strip().lower()
+            if em and em not in recipients_by_email:
+                recipients_by_email[em] = doc
+
+    tier_tokens = {
+        "@all-gold-members": "gold",
+        "@gold-members": "gold",
+        "@all-silver-members": "silver",
+        "@silver-members": "silver",
+        "@all-bronze-members": "bronze",
+        "@bronze-members": "bronze",
+        "@all-diamond-members": "diamond",
+        "@diamond-members": "diamond",
+    }
+
+    for token in tokens:
+        t_low = token.lower()
+        if t_low == "@all-members":
+            _add_docs(db["members"].find({}, member_proj).sort("name", 1))
+        elif t_low in tier_tokens:
+            tier_val = tier_tokens[t_low]
+            _add_docs(
+                db["members"].find(
+                    {"membership_tier": {"$regex": f"^{tier_val}$", "$options": "i"}},
+                    member_proj,
+                ).sort("name", 1)
+            )
+        elif t_low == "@all-admins":
+            _add_docs(db["admins"].find({}, admin_proj).sort("name", 1))
+        elif t_low == "@all-super-admins":
+            _add_docs(db["admins"].find({"roles.all_access": True}, admin_proj).sort("name", 1))
+        else:
+            email_tokens.append(token)
+
+    if email_tokens:
+        member_matches = list(db["members"].find({"email": {"$in": email_tokens}}, member_proj))
+        _add_docs(member_matches)
+        found = {(m.get("email") or "").strip().lower() for m in member_matches}
+        remaining = [e for e in email_tokens if e.lower() not in found]
+        if remaining:
+            admin_matches = list(db["admins"].find({"email": {"$in": remaining}}, admin_proj))
+            _add_docs(admin_matches)
+            found.update((a.get("email") or "").strip().lower() for a in admin_matches)
+        missing = [email for email in email_tokens if email.lower() not in found]
+    else:
+        missing = []
+
+    return list(recipients_by_email.values()), missing
 
 
 def get_active_whatsapp_invite_url(db, member_email):
@@ -3319,9 +3387,16 @@ def admin_events():
         try:
             max_capacity = int(request.form.get("max_capacity") or 0)
             waitlist_capacity = int(request.form.get("waitlist_capacity") or 0)
+            max_guests_per_reg = max(0, int(request.form.get("max_guests_per_reg") or 0))
         except ValueError:
             max_capacity = 0
             waitlist_capacity = 0
+            max_guests_per_reg = 0
+
+        try:
+            fee_per_person = max(0.0, float(request.form.get("fee_per_person") or 0)) if is_paid else 0.0
+        except ValueError:
+            fee_per_person = 0.0
 
         try:
             # Parse HTML5 date and time formats
@@ -3358,6 +3433,8 @@ def admin_events():
             "has_payment_qr": bool(payment_qr_data),
             "max_capacity": max_capacity,
             "waitlist_capacity": waitlist_capacity,
+            "max_guests_per_reg": max_guests_per_reg,
+            "fee_per_person": fee_per_person,
             "banner_data": banner_data,
             "has_banner": bool(banner_data),
             "status": "pending_approval",  # Needs approval from another admin
@@ -3423,6 +3500,8 @@ def edit_event(event_id):
             "description": request.form.get("description"),
             "max_capacity": int(request.form.get("max_capacity", 0)),
             "waitlist_capacity": int(request.form.get("waitlist_capacity", 0)),
+            "max_guests_per_reg": max(0, int(request.form.get("max_guests_per_reg") or 0)),
+            "fee_per_person": max(0.0, float(request.form.get("fee_per_person") or 0)) if request.form.get("is_paid") == "yes" else 0.0,
             "audiences": normalize_event_audiences(request.form.getlist("audiences")),
             "is_paid": request.form.get("is_paid"),
             "require_payment_screenshot": request.form.get(
@@ -3832,6 +3911,8 @@ def admin_scan_checkin(event_id):
             db, event_oid, event, raw_token, session.get("admin_email")
         )
         if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            guest_count = int(reg.get("guest_count", 0) or 0) if reg else 0
+            total_members = int(reg.get("total_attendees") or (1 + guest_count)) if reg else 0
             return (
                 jsonify(
                     {
@@ -3839,7 +3920,15 @@ def admin_scan_checkin(event_id):
                         "message": message,
                         "reg_id": reg.get("id") if reg else None,
                         "name": reg.get("name") if reg else None,
+                        "phone": reg.get("phone") if reg else None,
                         "email": reg.get("email") if reg else None,
+                        "guest_count": guest_count,
+                        "total_members": total_members,
+                        "is_paid": event.get("is_paid") in (True, "yes"),
+                        "amount_payable": reg.get("amount_payable", 0) if reg else 0,
+                        "fees_details": event.get("fees_details", ""),
+                        "has_payment_screenshot": bool(reg.get("has_payment_screenshot")) if reg else False,
+                        "status": reg.get("status") if reg else None,
                         "already_checked_in": bool(reg.get("already_checked_in")) if reg else False,
                     }
                 ),
