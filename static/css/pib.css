@@ -1202,6 +1202,16 @@ textarea.inp { min-height: 120px; resize: vertical; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) {
   .pib-install { transition: none; }
 }
+@media (display-mode: standalone) and (max-width: 1024px) {
+  .pib-install--notify {
+    padding-block-end: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 1024px) {
+  html.is-pwa .pib-install--notify {
+    padding-block-end: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
 
 /* ---------- Preloader ---------- */
 @keyframes pibSpin {

@@ -246,4 +246,103 @@
     if (closeBtn) closeBtn.addEventListener('click', dismissInstallPopup);
     if (laterBtn) laterBtn.addEventListener('click', dismissInstallPopup);
   }
+
+  /* ---------- Web Push Event Notifications ---------- */
+  var notifyEl = document.getElementById('pibNotifyPrompt');
+  if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
+    function urlBase64ToUint8Array(base64String) {
+      var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      var rawData = atob(base64);
+      var outputArray = new Uint8Array(rawData.length);
+      for (var i = 0; i < rawData.length; i++) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    function subscribeUserToPush() {
+      return navigator.serviceWorker.ready
+        .then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (existing) {
+            if (existing) return existing;
+            return fetch('/api/push/vapid-public-key')
+              .then(function (res) {
+                if (!res.ok) throw new Error('No VAPID key');
+                return res.json();
+              })
+              .then(function (data) {
+                if (!data || !data.publicKey) throw new Error('Missing publicKey');
+                return reg.pushManager.subscribe({
+                  userVisibleOnly: true,
+                  applicationServerKey: urlBase64ToUint8Array(data.publicKey)
+                });
+              });
+          });
+        })
+        .then(function (subscription) {
+          if (!subscription) return;
+          return fetch('/api/push/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: subscription.toJSON ? subscription.toJSON() : subscription })
+          });
+        });
+    }
+
+    if (Notification.permission === 'granted') {
+      subscribeUserToPush().catch(function () {});
+    } else if (notifyEl && Notification.permission === 'default') {
+      var notifyDismissKey = 'pib_notify_dismissed_at';
+      var notifyCooldownMs = 7 * 24 * 60 * 60 * 1000;
+      var notifyBtn = document.getElementById('pibNotifyBtn');
+      var notifyClose = document.getElementById('pibNotifyClose');
+      var notifyLater = document.getElementById('pibNotifyLater');
+
+      function wasNotifyDismissed() {
+        try {
+          var ts = parseInt(localStorage.getItem(notifyDismissKey) || '0', 10);
+          return ts && (Date.now() - ts) < notifyCooldownMs;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function showNotifyPopup() {
+        if (wasNotifyDismissed()) return;
+        if (installEl && !installEl.hidden) return;
+        notifyEl.hidden = false;
+        requestAnimationFrame(function () {
+          notifyEl.classList.add('is-visible');
+        });
+      }
+
+      function dismissNotifyPopup() {
+        notifyEl.classList.remove('is-visible');
+        try {
+          localStorage.setItem(notifyDismissKey, String(Date.now()));
+        } catch (err) {}
+        setTimeout(function () {
+          notifyEl.hidden = true;
+        }, 340);
+      }
+
+      setTimeout(showNotifyPopup, 2600);
+
+      if (notifyBtn) {
+        notifyBtn.addEventListener('click', function () {
+          Notification.requestPermission().then(function (permission) {
+            if (permission === 'granted') {
+              subscribeUserToPush().catch(function () {});
+            }
+            dismissNotifyPopup();
+          }).catch(function () {
+            dismissNotifyPopup();
+          });
+        });
+      }
+      if (notifyClose) notifyClose.addEventListener('click', dismissNotifyPopup);
+      if (notifyLater) notifyLater.addEventListener('click', dismissNotifyPopup);
+    }
+  }
 })();
