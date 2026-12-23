@@ -827,6 +827,11 @@ def site_webmanifest():
     return _serve_static_asset("", "site.webmanifest", "application/manifest+json")
 
 
+@app.route("/sw.js")
+def service_worker():
+    return _serve_static_asset("", "sw.js", "application/javascript")
+
+
 def get_public_event_lists(db):
     """Fetch and categorize approved public events into upcoming live and latest-first past lists."""
     now = datetime.now()
