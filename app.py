@@ -3936,6 +3936,39 @@ def admin_event_registrations(event_id):
                 )
                 process_waitlist(event_id, db)
 
+        elif action == "resend_approval":
+            current_reg = next(
+                (r for r in event.get("registrations", []) if r["id"] == reg_id), None
+            )
+            if current_reg and current_reg.get("status") == "approved":
+                checkin_token = ensure_registration_checkin_token(db, event_oid, current_reg)
+                populate_event_display_fields(event)
+                sent = send_event_registration_approved_email(
+                    {**current_reg, "checkin_token": checkin_token},
+                    event,
+                )
+                if sent:
+                    db["events"].update_one(
+                        {"_id": ObjectId(event_id)},
+                        {
+                            "$push": {
+                                "audit_log": {
+                                    "action": f"resend_approval: {current_reg.get('email')}",
+                                    "admin_email": session.get("admin_email"),
+                                    "timestamp": datetime.now(timezone.utc),
+                                }
+                            }
+                        },
+                    )
+                    flash(
+                        f"Approval email & QR pass resent to {current_reg.get('email', 'attendee')}.",
+                        "success",
+                    )
+                else:
+                    flash("Failed to resend approval email. Check mail settings.", "error")
+            else:
+                flash("Only approved registrations can receive an approval QR pass.", "error")
+
         elif action == "check_in":
             current_reg = next(
                 (r for r in event.get("registrations", []) if r["id"] == reg_id), None

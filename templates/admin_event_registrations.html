@@ -161,6 +161,14 @@
                                 </form>
                                 {% endif %}
 
+                                {% if reg.status == 'approved' %}
+                                <form method="POST" onsubmit="return confirm('Resend approval email and QR pass to {{ reg.email|e }}?');">
+                                    <input type="hidden" name="action" value="resend_approval" />
+                                    <input type="hidden" name="reg_id" value="{{ reg.id }}" />
+                                    <button type="submit" class="btn btn--gold btn--sm">Resend QR</button>
+                                </form>
+                                {% endif %}
+
                                 {% if reg.status == 'approved' and not reg.checked_in %}
                                 <form method="POST" data-manual-checkin-form>
                                     <input type="hidden" name="action" value="check_in" />
