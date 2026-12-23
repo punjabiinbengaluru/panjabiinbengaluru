@@ -69,6 +69,9 @@
                                 <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-ivory);">
                                     <img src="{{ url_for('event_registration_checkin_qr', event_id=event._id, reg_id=user_reg.id, token=user_reg.checkin_token) }}" alt="Check-In QR Pass for {{ event.title }}" width="188" height="188" style="display: block; margin: 0 0 10px; background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--line-ivory);" />
                                     <p class="mono" style="color: var(--midnight);">Pass Code: <strong>{{ user_reg.checkin_token[:8].upper() }}</strong>{% if user_reg.checked_in %} &middot; Checked In{% endif %}</p>
+                                    {% set u_guests = user_reg.guest_count|default(0)|int %}
+                                    {% set u_total = user_reg.total_attendees|default(1 + u_guests)|int %}
+                                    <p class="small" style="margin-top: 4px; font-weight: 600; color: var(--wine);">Entries Allowed: {{ u_total }}{% if u_guests > 0 %} (You + {{ u_guests }} guest{{ 's' if u_guests > 1 else '' }}){% endif %}</p>
                                 </div>
                             {% endif %}
                         {% elif user_reg.status == 'pending' %}

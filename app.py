@@ -2775,6 +2775,18 @@ def send_event_registration_approved_email(reg, event):
     pass_code = html_lib.escape(token[:8].upper())
     title = html_lib.escape(event.get("title", "PIB Event"))
     name = html_lib.escape(reg.get("name", "Guest"))
+    guest_count = int(reg.get("guest_count") or 0)
+    total_attendees = int(reg.get("total_attendees") or (1 + guest_count))
+    entries_line = (
+        f"{total_attendees} Persons Allowed (You + {guest_count} guest{'s' if guest_count > 1 else ''})"
+        if guest_count > 0
+        else "1 Person Allowed"
+    )
+    amount_payable = reg.get("amount_payable") or 0
+    amount_line = ""
+    if amount_payable:
+        amt_str = str(int(amount_payable)) if float(amount_payable).is_integer() else f"{float(amount_payable):.2f}"
+        amount_line = f'<p style="margin: 6px 0 0; font-size: 13px; color: #F3EDE2;"><strong>Amount Paid:</strong> ₹{amt_str}</p>'
     date_str = html_lib.escape(event.get("date_str") or event.get("date") or "TBD")
     time_str = html_lib.escape(event.get("time_str") or event.get("time") or "")
     location = html_lib.escape(event.get("location", "Bengaluru"))
@@ -2784,20 +2796,23 @@ def send_event_registration_approved_email(reg, event):
     body_html = f"""
         <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.6; color: rgba(243, 237, 226, 0.88);">
             Hi {name},<br><br>
-            Your registration has been <strong>Approved</strong>. Present this QR code at the entrance for quick admin check-in.
+            Your registration has been <strong>Approved</strong> ({html_lib.escape(entries_line)}). Present this QR code at the entrance for quick admin check-in.
         </p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; background: #F3EDE2; color: #0D1120; border-radius: 12px; margin-bottom: 16px; border-collapse: separate;">
             <tr>
                 <td align="center" style="padding: 18px 14px; text-align: center;">
                     <p style="margin: 0 0 10px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #5E1B2B; font-weight: 600;">Event Check-In QR Code</p>
                     <img src="cid:checkin_qr" alt="Event Check-In QR Pass" width="180" style="display: block; width: 180px; max-width: 100%; height: auto; margin: 0 auto 10px; background: #ffffff; padding: 8px; border-radius: 10px; border: 1px solid rgba(21,27,47,0.18); box-sizing: border-box;" />
-                    <p style="margin: 0; font-family: monospace; font-size: 13px; letter-spacing: 0.14em; color: #151B2F;">PASS CODE: <strong>{pass_code}</strong></p>
+                    <p style="margin: 0 0 6px; font-family: monospace; font-size: 13px; letter-spacing: 0.14em; color: #151B2F;">PASS CODE: <strong>{pass_code}</strong></p>
+                    <p style="margin: 0; font-size: 13px; font-weight: 700; color: #5E1B2B;">{html_lib.escape(entries_line)}</p>
                 </td>
             </tr>
         </table>
         <div style="background: #1E2640; padding: 14px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid rgba(200, 173, 127, 0.3);">
             <p style="margin: 0 0 6px; font-size: 13px; color: #C8AD7F;"><strong>When:</strong> {when_line}</p>
-            <p style="margin: 0; font-size: 13px; color: #F3EDE2;"><strong>Where:</strong> {location}</p>
+            <p style="margin: 0 0 6px; font-size: 13px; color: #F3EDE2;"><strong>Where:</strong> {location}</p>
+            <p style="margin: 0; font-size: 13px; color: #8FAE9E;"><strong>Admit:</strong> {html_lib.escape(entries_line)}</p>
+            {amount_line}
         </div>
         <a href="{event_url}" style="display: inline-block; padding: 11px 20px; background: #C8AD7F; color: #0D1120; font-weight: 600; text-decoration: none; border-radius: 8px;">View Pass on Website</a>
     """
@@ -3857,6 +3872,56 @@ def admin_event_registrations(event_id):
                 )
 
             flash(f"Registration {new_status} successfully.", "success")
+
+        elif action == "update_guests":
+            if not (session.get("admin_roles") or {}).get("all_access"):
+                flash("Only super admins can edit +x guest counts.", "error")
+                return redirect(url_for("admin_event_registrations", event_id=event_id))
+
+            current_reg = next(
+                (r for r in event.get("registrations", []) if r["id"] == reg_id), None
+            )
+            if current_reg:
+                try:
+                    new_guest_count = max(0, int(request.form.get("guest_count", 0) or 0))
+                except ValueError:
+                    new_guest_count = 0
+                total_attendees = 1 + new_guest_count
+
+                raw_amt = (request.form.get("amount_payable") or "").strip()
+                if raw_amt != "":
+                    try:
+                        new_amount = max(0.0, float(raw_amt))
+                    except ValueError:
+                        new_amount = float(current_reg.get("amount_payable") or 0)
+                else:
+                    try:
+                        unit_fee = float(event.get("fee_per_person") or 0)
+                    except (TypeError, ValueError):
+                        unit_fee = 0.0
+                    new_amount = round(unit_fee * total_attendees, 2) if unit_fee > 0 else float(current_reg.get("amount_payable") or 0)
+
+                db["events"].update_one(
+                    {"_id": ObjectId(event_id), "registrations.id": reg_id},
+                    {
+                        "$set": {
+                            "registrations.$.guest_count": new_guest_count,
+                            "registrations.$.total_attendees": total_attendees,
+                            "registrations.$.amount_payable": new_amount,
+                        },
+                        "$push": {
+                            "audit_log": {
+                                "action": f"update_guests: {current_reg.get('email')} -> +{new_guest_count} ({total_attendees} total, ₹{new_amount})",
+                                "admin_email": session.get("admin_email"),
+                                "timestamp": datetime.now(timezone.utc),
+                            }
+                        },
+                    },
+                )
+                flash(
+                    f"Updated {current_reg.get('name', 'attendee')} to {total_attendees} entries (+{new_guest_count}).",
+                    "success",
+                )
 
         elif action == "check_in":
             current_reg = next(
